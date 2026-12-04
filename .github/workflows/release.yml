@@ -1,6 +1,10 @@
 # Release: build every component from its pinned upstream version with the PSC patches,
 # gate each one against the console (psc-check), and publish them with the changelog.
 # Push a tag vX.Y.Z whose section exists in CHANGELOG.md.
+# A component whose build key did not change since the previous release (its recipe, the
+# toolchain, the sysroot: scripts/build-keys.sh) is taken from that release with its check
+# reports instead of being built again (scripts/reuse-release.sh); the notes list them.
+# Run by hand with rebuild_all to build everything.
 name: release
 on:
   push:
@@ -10,6 +14,10 @@ on:
       tag:
         description: existing tag to (re)build and publish
         required: true
+      rebuild_all:
+        description: build every component, take nothing from the previous release
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -28,11 +36,21 @@ jobs:
           fetch-depth: 0
       - name: Changelog section for this tag
         run: psc-platform/scripts/release-notes.sh "$TAG" > "$RUNNER_TEMP/notes.md"
+      - name: Components unchanged since the previous release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REUSE: ${{ inputs.rebuild_all && '0' || '1' }}
+        run: |
+          psc-platform/scripts/reuse-release.sh "$TAG" > "$RUNNER_TEMP/reuse.env"
+          cat "$RUNNER_TEMP/reuse.env" >> "$GITHUB_ENV"
+          cat "$RUNNER_TEMP/reuse.env" psc-platform/out/reuse.txt
       # Kernel modules for the stock Sony kernel (overlay.ko, xpad.ko, network, psc-otg.ko) and
       # the rear-boot kernel image, checked against the stock BOOTIMG2 image, a private input:
       # Sony's binary is never published (the rear-boot image holds Sony's device tree, as
       # every PSC kernel image does). First: no toolchain needed, and it fails fast.
       - name: Kernel modules (Sony 4.4.22 + overlay/xpad)
+        if: env.REUSE_KERNEL != '1'
         env:
           GH_TOKEN: ${{ secrets.PSC_SYSROOT_TOKEN }}
         run: |
@@ -49,26 +67,36 @@ jobs:
         with:
           sysroot-token: ${{ secrets.PSC_SYSROOT_TOKEN }}
       - name: Wayland 1.26 + Weston 16.0.2
+        if: env.REUSE_COMPOSITOR != '1'
         run: $PSC_TOOLCHAIN/psc sh psc-platform/compositor/build.sh
       # retroarch/test/get-status.sh runs the built ARM binary (qemu-user through binfmt)
       - uses: docker/setup-qemu-action@v3
+        if: env.REUSE_RETROARCH != '1'
         with:
           platforms: arm
       - name: RetroArch 1.22
+        if: env.REUSE_RETROARCH != '1'
         run: $PSC_TOOLCHAIN/psc sh psc-platform/retroarch/build.sh
       - name: Debug helpers (psc-crash.so)
+        if: env.REUSE_DEBUG != '1'
         run: $PSC_TOOLCHAIN/psc sh psc-platform/tools/debug/build.sh
       - name: PCSX-ReARMed
+        if: env.REUSE_PCSX_REARMED != '1'
         run: $PSC_TOOLCHAIN/psc sh psc-platform/cores/pcsx_rearmed/build.sh
       - name: Cores (cores/cores.list)
-        run: $PSC_TOOLCHAIN/psc sh psc-platform/cores/build.sh all
+        if: env.CORES_TO_BUILD != ''
+        run: for c in $CORES_TO_BUILD; do $PSC_TOOLCHAIN/psc sh psc-platform/cores/build.sh "$c"; done
       - name: PPSSPP (PSP, GLES)
+        if: env.REUSE_PPSSPP != '1'
         run: $PSC_TOOLCHAIN/psc sh psc-platform/cores/ppsspp/build.sh
       - name: SDL3 + sdl2-compat (overlay)
+        if: env.REUSE_SDL != '1'
         run: $PSC_TOOLCHAIN/psc sh psc-platform/sdl/build.sh
       - name: Network (Wi-Fi, TLS, curl, NTP, firmware)
+        if: env.REUSE_NET != '1'
         run: $PSC_TOOLCHAIN/psc sh psc-platform/net/build.sh
       - name: Bluetooth (BlueZ, GLib)
+        if: env.REUSE_BT != '1'
         run: $PSC_TOOLCHAIN/psc sh psc-platform/bt/build.sh
       # Lumen's boot payload, UNSIGNED (no key in this repository or its CI): lumen's release
       # signs it with .github/actions/boot-payload from a private input.
@@ -100,9 +128,17 @@ jobs:
           cp $O/kernel-otg/psc-otg.ko $O/kernel-otg/BOOTIMG1-lumen-otg.img "$D/"
           cp $O/kernel-otg/check.txt "$D/kernel-otg-check.txt"
           cp $O/kernel-otg/check-module.txt "$D/kernel-otg-module-check.txt"
+          # what the next release needs to take components from this one (reuse-release.sh)
+          (cd $O/cores && tar czf "$D/psc-cores-reports.tar.gz" $(ls *.txt))
+          cp $O/build-keys.txt "$D/"
           psc-platform/scripts/versions.sh "$TAG" > "$D/versions.txt"
           (cd "$D" && sha256sum * > SHA256SUMS)
-          { cat "$RUNNER_TEMP/notes.md"; echo; echo "### Components"; echo '```'; cat "$D/versions.txt"; echo '```'; } > "$RUNNER_TEMP/body.md"
+          { cat "$RUNNER_TEMP/notes.md"; echo; echo "### Components"; echo '```'; cat "$D/versions.txt"; echo '```'
+            if [ -s $O/reuse.txt ]; then
+              echo; echo "### Unchanged, taken from the previous release"
+              echo "Same build key (scripts/build-keys.sh): the files and check reports of that release."
+              echo '```'; cat $O/reuse.txt; echo '```'
+            fi; } > "$RUNNER_TEMP/body.md"
           cat "$RUNNER_TEMP/body.md"; ls -la "$D"
       - name: Publish
         env:
