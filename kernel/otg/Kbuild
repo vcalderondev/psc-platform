@@ -1,0 +1,11 @@
+# Built with M= against the configured stock tree (build-otg-module.sh). The include paths
+# and defines are the ones drivers/misc/mediatek/{,usb20/}Makefile give the built-in USB20
+# driver, so struct musb here is laid out exactly as the running kernel's.
+obj-m := psc-otg.o
+ccflags-y += -I$(srctree)/drivers/misc/mediatek/usb20 \
+	-I$(srctree)/drivers/misc/mediatek/usb20/mt8167 \
+	-I$(srctree)/drivers/misc/mediatek/hibcore \
+	-I$(srctree)/drivers/misc/mediatek/include \
+	-I$(srctree)/drivers/misc/mediatek/include/mt-plat/mt8167/include \
+	-I$(srctree)/drivers/misc/mediatek/include/mt-plat \
+	-DMUSB_QMU_LIMIT_SUPPORT -DMUSB_QMU_LIMIT_RXQ_NUM=4 -DMUSB_QMU_LIMIT_TXQ_NUM=4

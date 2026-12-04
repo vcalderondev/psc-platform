@@ -13,6 +13,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [SemVer](http
   and repacks each one into the simple report (0x01) the HID descriptor describes before
   the HID core parses it, so buttons, sticks and the PS button reach RetroArch, SDL and
   lumen-buttons exactly as before. Lumen PSX shows the charge beside each controller.
+- The rear micro-USB port as a USB host (`kernel/otg/`): `psc-otg.ko`, loaded from RAM on
+  the stock kernel (Bluetooth adapters and hubs on a powered OTG adapter there, checked on a
+  console), and the rear-boot kernel image for BOOTIMG1 (`build-otg-kernel.sh`: Sony's
+  kernel plus the built-in `psc_boot_host`), with which a console boots a Lumen stick from
+  the rear port (checked on a console). Lumen PSX installs it from Settings.
 
 ## [2.8.0] - 2026-11-27
 
