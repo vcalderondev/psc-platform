@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [SemVer](http
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-04
+
+The rear micro-USB port as a USB host, and the DualSense's battery.
+
 ### Added
 - `hid-dualsense.ko`: the DualSense's battery, as a `power_supply` with scope Device
   (`/sys/class/power_supply/ps-controller-battery-<address>/capacity` and `status`), as
@@ -13,6 +17,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [SemVer](http
   and repacks each one into the simple report (0x01) the HID descriptor describes before
   the HID core parses it, so buttons, sticks and the PS button reach RetroArch, SDL and
   lumen-buttons exactly as before. Lumen PSX shows the charge beside each controller.
+- The rear micro-USB port as a USB host (`kernel/otg/`): `psc-otg.ko`, loaded from RAM on
+  the stock kernel (Bluetooth adapters and hubs on a powered OTG adapter there, checked on a
+  console), and the rear-boot kernel image for BOOTIMG1 (`build-otg-kernel.sh`: Sony's
+  kernel plus the built-in `psc_boot_host`), with which a console boots a Lumen stick from
+  the rear port (checked on a console). Lumen PSX installs it from Settings. The image is
+  reproducible (pinned FIT timestamp) and the release build fails unless it is byte for
+  byte the build checked on a console. Release assets: `BOOTIMG1-lumen-otg.img`,
+  `psc-otg.ko`, `kernel-otg-check.txt`, `kernel-otg-module-check.txt`.
 
 ## [2.8.0] - 2026-11-27
 

@@ -16,6 +16,7 @@ build artefacts; it has no frontend logic of its own.
 | `cores/ppsspp/` | PPSSPP libretro core (PSP), upstream `hrydgard/ppsspp` (pinned release), hardware rendered on GLES 3, ARM32 JIT, no Vulkan, bundled FFmpeg; plus the assets it reads from RetroArch's system folder | `out/cores/ppsspp_libretro.so`, `out/cores/ppsspp-assets.tar.gz` |
 | `boot/` | Lumen's own USB boot payload: the signed `LDIAG.BIN` that Sony's `usb_watch` runs from the stick (mounts it, stops Sony's UI, splash, runs the frontend's `boot.sh`; nothing written to the eMMC). Built unsigned here (`build-payload.sh --pack-only`); signed by the frontend's release from a private input (`.github/actions/boot-payload`), verified with the console's own gpg/busybox under ARMv7 emulation | `out/boot/payload.tar.gz` (unsigned) |
 | `kernel/` | `overlay.ko` and `xpad.ko` for Sony's stock kernel (Linux 4.4.22, built from Sony's GPL source + Sony's defconfig with GCC 6.3), so a never-modded console runs the PSC compositor without a kernel flash; checked against the stock image (vermagic, symbols, provenance) | `out/kernel/modules/*.ko` |
+| `kernel/otg/` | the rear micro-USB port as a USB host: `psc-otg.ko` (loaded from RAM on the stock kernel: Bluetooth adapters, hubs and sticks on a powered OTG adapter there) and Lumen's rear-boot kernel for BOOTIMG1 (Sony's kernel and config plus the built-in `psc_boot_host`, so the console boots a stick on that port; packed into Sony's own FIT image) | `out/kernel-otg/psc-otg.ko`, `out/kernel-otg/BOOTIMG1-lumen-otg.img` |
 
 ## Use
 
@@ -27,6 +28,8 @@ toolchain/psc sh psc-platform/cores/pcsx_rearmed/build.sh
 toolchain/psc sh psc-platform/cores/build.sh all          # or one core: cores/build.sh snes9x
 toolchain/psc sh psc-platform/cores/ppsspp/build.sh       # PPSSPP (git checkout with submodules)
 sh psc-platform/kernel/build-modules.sh                   # overlay.ko + xpad.ko (docker, GCC 6.3)
+PSC_STOCK_BOOTIMG=<BOOTIMG2 dump> sh psc-platform/kernel/build-otg-module.sh   # psc-otg.ko
+PSC_STOCK_BOOTIMG=<BOOTIMG2 dump> sh psc-platform/kernel/build-otg-kernel.sh   # rear-boot kernel image
 sh psc-platform/boot/build-payload.sh --pack-only         # unsigned boot payload (+ modules)
 ```
 

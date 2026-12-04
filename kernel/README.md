@@ -30,5 +30,39 @@ sh psc-platform/kernel/check-modules.sh     # re-run the checks only
 Output: `out/kernel/modules/{overlay.ko,xpad.ko,SHA256SUMS,check.txt}` (git-ignored).
 The kernel has no `MODULE_UNLOAD`: a loaded module stays until power-off.
 
+## The rear micro-USB port (`otg/`)
+
+The rear port (USB0, MediaTek MUSB) can be a USB host, but Sony's build leaves out
+`CONFIG_USB_MTK_OTG`, so it stays a USB device: a stick, a hub or a Bluetooth adapter on an
+OTG adapter there is never seen. Both pieces below run MediaTek's own host switch from
+`musb_id_pin_sw_work()` (`usb20_host.c`): PHY forced to A-device (IDDIG=0, VBUS/session
+valid), session on, `musb_start()`. The console does not drive VBUS on that port: the OTG
+adapter must take the power cable as well.
+
+```
+PSC_STOCK_BOOTIMG=<BOOTIMG2 dump> sh psc-platform/kernel/build-otg-module.sh  # psc-otg.ko
+PSC_STOCK_BOOTIMG=<BOOTIMG2 dump> sh psc-platform/kernel/build-otg-kernel.sh  # BOOTIMG1 image
+```
+
+- **`psc-otg.ko`** (`otg/psc-otg.c`): loaded from RAM on the stock kernel, after boot. It
+  finds the driver's unexported functions with `kallsyms_lookup_name`; `start_host=0`
+  loads it idle, `/sys/module/psc_otg/parameters/host` switches the port both ways. A
+  no-op on a port that already is a host. Checked like the other modules (vermagic, no
+  GOT, every undefined symbol exported by the stock kernel).
+- **Rear-boot kernel** (`otg/psc_boot_host.c`, built in): the same switch from a work item
+  once musb has registered its host controller (not `is_ready`, which the driver sets only
+  when a USB gadget pulls up), so Sony's `usb_watch` finds a Lumen stick on the rear port
+  at boot. Sony's defconfig unchanged; `uname -v` is the stock one, so modules built for
+  the stock kernel keep loading (`/proc/version` says `lumen@psc-platform`). Packed by
+  `otg/fit-replace-kernel.py` into Sony's FIT image (only the kernel data, its sha256 and
+  the timestamp change), lz4 with the 4-byte size trailer the bootloader needs, padded to
+  8 MiB. `build-otg-kernel.sh` checks config, exports, `uname -v`, the device tree byte for
+  byte, the lz4 frame and trailer, the FIT hash and the size. Lumen writes it with
+  `kernel.sh patch` (Settings, System, Boot from the rear port), which pins its md5.
+
+Output: `out/kernel-otg/{psc-otg.ko,check-module.txt,BOOTIMG1-lumen-otg.img,.md5,check.txt}`
+(git-ignored). The image is reproducible: its FIT timestamp is pinned, and the build fails
+unless its md5 is the one checked on a console (`PATCH_MD5`, also pinned in Lumen).
+
 GPL: whoever distributes these `.ko` files must offer the corresponding source (the
 pinned tarball + this folder).
