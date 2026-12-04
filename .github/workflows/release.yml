@@ -28,6 +28,23 @@ jobs:
           fetch-depth: 0
       - name: Changelog section for this tag
         run: psc-platform/scripts/release-notes.sh "$TAG" > "$RUNNER_TEMP/notes.md"
+      # Kernel modules for the stock Sony kernel (overlay.ko, xpad.ko, network, psc-otg.ko) and
+      # the rear-boot kernel image, checked against the stock BOOTIMG2 image, a private input:
+      # Sony's binary is never published (the rear-boot image holds Sony's device tree, as
+      # every PSC kernel image does). First: no toolchain needed, and it fails fast.
+      - name: Kernel modules (Sony 4.4.22 + overlay/xpad)
+        env:
+          GH_TOKEN: ${{ secrets.PSC_SYSROOT_TOKEN }}
+        run: |
+          mkdir -p psc-platform/out
+          gh release download psc-private-v1 -R vcalderondev/psc-sysroot -p stock-bootimg2.img -D "$RUNNER_TEMP" --clobber
+          PSC_STOCK_BOOTIMG="$RUNNER_TEMP/stock-bootimg2.img" sh psc-platform/kernel/build-modules.sh
+          PSC_STOCK_BOOTIMG="$RUNNER_TEMP/stock-bootimg2.img" sh psc-platform/kernel/build-net-modules.sh
+          # the rear micro-USB port: psc-otg.ko, and the rear-boot kernel image, which must be
+          # byte for byte the build checked on a console (build-otg-kernel.sh, PATCH_MD5)
+          PSC_STOCK_BOOTIMG="$RUNNER_TEMP/stock-bootimg2.img" sh psc-platform/kernel/build-otg-module.sh
+          PSC_STOCK_BOOTIMG="$RUNNER_TEMP/stock-bootimg2.img" sh psc-platform/kernel/build-otg-kernel.sh
+          rm -f "$RUNNER_TEMP/stock-bootimg2.img"
       - uses: ./psc-platform/.github/actions/toolchain
         with:
           sysroot-token: ${{ secrets.PSC_SYSROOT_TOKEN }}
@@ -53,17 +70,6 @@ jobs:
         run: $PSC_TOOLCHAIN/psc sh psc-platform/net/build.sh
       - name: Bluetooth (BlueZ, GLib)
         run: $PSC_TOOLCHAIN/psc sh psc-platform/bt/build.sh
-      # Kernel modules for the stock Sony kernel (overlay.ko, xpad.ko), checked against the
-      # stock BOOTIMG2 image, a private input: Sony's binary is never published.
-      - name: Kernel modules (Sony 4.4.22 + overlay/xpad)
-        env:
-          GH_TOKEN: ${{ secrets.PSC_SYSROOT_TOKEN }}
-        run: |
-          sudo chown -R "$(id -u)" psc-platform/out   # earlier container steps leave it root-owned
-          gh release download psc-private-v1 -R vcalderondev/psc-sysroot -p stock-bootimg2.img -D "$RUNNER_TEMP" --clobber
-          PSC_STOCK_BOOTIMG="$RUNNER_TEMP/stock-bootimg2.img" sh psc-platform/kernel/build-modules.sh
-          PSC_STOCK_BOOTIMG="$RUNNER_TEMP/stock-bootimg2.img" sh psc-platform/kernel/build-net-modules.sh
-          rm -f "$RUNNER_TEMP/stock-bootimg2.img"
       # Lumen's boot payload, UNSIGNED (no key in this repository or its CI): lumen's release
       # signs it with .github/actions/boot-payload from a private input.
       - name: Boot payload (unsigned)
@@ -91,6 +97,9 @@ jobs:
           tar czf "$D/psc-kernel-modules.tar.gz" -C $O/kernel modules/overlay.ko modules/xpad.ko \
               modules/SHA256SUMS modules/check.txt config.diff
           cp $O/kernel/modules/check.txt "$D/kernel-modules-check.txt"
+          cp $O/kernel-otg/psc-otg.ko $O/kernel-otg/BOOTIMG1-lumen-otg.img "$D/"
+          cp $O/kernel-otg/check.txt "$D/kernel-otg-check.txt"
+          cp $O/kernel-otg/check-module.txt "$D/kernel-otg-module-check.txt"
           psc-platform/scripts/versions.sh "$TAG" > "$D/versions.txt"
           (cd "$D" && sha256sum * > SHA256SUMS)
           { cat "$RUNNER_TEMP/notes.md"; echo; echo "### Components"; echo '```'; cat "$D/versions.txt"; echo '```'; } > "$RUNNER_TEMP/body.md"

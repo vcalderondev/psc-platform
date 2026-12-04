@@ -11,7 +11,7 @@
 #   - vermagic "4.4.22 SMP preempt ARMv7 p2v8", no GOT references
 #   - every undefined symbol is exported by the stock kernel
 #   - the functions found at run time with kallsyms_lookup_name are named in the stock Image
-# Output: out/kernel-otg/{psc-otg.ko,SHA256SUMS,check.txt,build.log}
+# Output: out/kernel-otg/{psc-otg.ko,SHA256SUMS,check-module.txt,build.log}
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(dirname "$HERE")"
@@ -68,6 +68,6 @@ for f in musb_start musb_generic_disable ep_config_from_table_for_host; do
 done
 (cd /out && sha256sum psc-otg.ko > SHA256SUMS)
 [ $fail = 0 ] && echo "ALL OK" || { echo "SOME CHECKS FAILED"; exit 1; }
-' 2>&1 | tee "$OUT/check.txt"
-grep -q "^ALL OK" "$OUT/check.txt"
+' 2>&1 | tee "$OUT/check-module.txt"
+grep -q "^ALL OK" "$OUT/check-module.txt"
 ls -la "$OUT/psc-otg.ko"

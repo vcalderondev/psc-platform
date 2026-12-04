@@ -40,7 +40,7 @@ valid), session on, `musb_start()`. The console does not drive VBUS on that port
 adapter must take the power cable as well.
 
 ```
-sh psc-platform/kernel/build-otg-module.sh                                   # psc-otg.ko
+PSC_STOCK_BOOTIMG=<BOOTIMG2 dump> sh psc-platform/kernel/build-otg-module.sh  # psc-otg.ko
 PSC_STOCK_BOOTIMG=<BOOTIMG2 dump> sh psc-platform/kernel/build-otg-kernel.sh  # BOOTIMG1 image
 ```
 
@@ -60,7 +60,9 @@ PSC_STOCK_BOOTIMG=<BOOTIMG2 dump> sh psc-platform/kernel/build-otg-kernel.sh  # 
   byte, the lz4 frame and trailer, the FIT hash and the size. Lumen writes it with
   `kernel.sh patch` (Settings, System, Boot from the rear port), which pins its md5.
 
-Output: `out/kernel-otg/{psc-otg.ko,BOOTIMG1-lumen-otg.img,.md5,check.txt}` (git-ignored).
+Output: `out/kernel-otg/{psc-otg.ko,check-module.txt,BOOTIMG1-lumen-otg.img,.md5,check.txt}`
+(git-ignored). The image is reproducible: its FIT timestamp is pinned, and the build fails
+unless its md5 is the one checked on a console (`PATCH_MD5`, also pinned in Lumen).
 
 GPL: whoever distributes these `.ko` files must offer the corresponding source (the
 pinned tarball + this folder).

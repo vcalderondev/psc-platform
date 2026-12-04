@@ -28,7 +28,7 @@ toolchain/psc sh psc-platform/cores/pcsx_rearmed/build.sh
 toolchain/psc sh psc-platform/cores/build.sh all          # or one core: cores/build.sh snes9x
 toolchain/psc sh psc-platform/cores/ppsspp/build.sh       # PPSSPP (git checkout with submodules)
 sh psc-platform/kernel/build-modules.sh                   # overlay.ko + xpad.ko (docker, GCC 6.3)
-sh psc-platform/kernel/build-otg-module.sh                # psc-otg.ko (after build-modules.sh)
+PSC_STOCK_BOOTIMG=<BOOTIMG2 dump> sh psc-platform/kernel/build-otg-module.sh   # psc-otg.ko
 PSC_STOCK_BOOTIMG=<BOOTIMG2 dump> sh psc-platform/kernel/build-otg-kernel.sh   # rear-boot kernel image
 sh psc-platform/boot/build-payload.sh --pack-only         # unsigned boot payload (+ modules)
 ```

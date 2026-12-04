@@ -24,6 +24,7 @@
 #   - uname -v as above; psc_boot_host is in the Image
 #   - the lz4 data decompresses back to the built Image; FIT hashes match the data; the
 #     device tree is byte for byte Sony's
+#   - the md5 is PATCH_MD5, the build checked on a console (the image is reproducible)
 # Output: out/kernel-otg/{BOOTIMG1-lumen-otg.img,.md5,check.txt,build-kernel.log}
 #
 # Writing it to the console is a separate step (lumen's kernel.sh, with a verified backup of
@@ -37,6 +38,11 @@ OUT="$REPO/out/kernel-otg"
 IMAGE=psc-kernel-build:stretch
 JOBS="${JOBS:-4}"
 UNAME_V_DATE="Sun Sep 9 15:21:14 UTC 2018"
+# The image is reproducible: the FIT timestamp is pinned (that of the build checked on a
+# console), so the same source gives the same bytes, and Lumen's kernel.sh pins this md5.
+# A change to the kernel changes it: rebuild, check on a console, then update both.
+FIT_TIMESTAMP="${FIT_TIMESTAMP:-1796414827}"
+PATCH_MD5="${PATCH_MD5:-421d4908595c21577e3d4a6e3ca4f357}"
 TGZ=$(ls "$SRC_DIR"/cache/linux-sony-psclassic-*.tar.gz 2>/dev/null | head -1)
 [ -s "$TGZ" ] && [ -f "$SRC_DIR/Module.symvers" ] && docker image inspect "$IMAGE" >/dev/null 2>&1 \
   || { echo "run build-modules.sh first (source, image, stock-config build)"; exit 2; }
@@ -66,7 +72,8 @@ fi
 
 echo "== pack and check"
 docker run --rm --network none -v "$OUT":/out -v "$SRC_DIR":/stockbuild:ro -v "$HERE/otg":/otg:ro \
-  -v "$STOCK":/stock-src:ro -e KIND="$KIND" -e UNAME_V_DATE="$UNAME_V_DATE" "$IMAGE" sh -c '
+  -v "$STOCK":/stock-src:ro -e KIND="$KIND" -e UNAME_V_DATE="$UNAME_V_DATE" \
+  -e FIT_TIMESTAMP="$FIT_TIMESTAMP" -e PATCH_MD5="$PATCH_MD5" "$IMAGE" sh -c '
 set -e; cd /tmp
 if [ "$KIND" = epb ]; then
   python3 -c "import zipfile; open(\"boot.img\",\"wb\").write(zipfile.ZipFile(\"/stock-src\").read(\"boot.img\"))"
@@ -79,8 +86,8 @@ fail=0
 # (a first build without it left the console dark, recovered through fastboot).
 lz4 -l -9 -f /out/Image.otg /out/kernel.lz4 >/dev/null 2>&1
 python3 -c "import os,struct,sys; open(sys.argv[2],chr(97)+chr(98)).write(struct.pack(chr(60)+chr(73), os.path.getsize(sys.argv[1])))" /out/Image.otg /out/kernel.lz4
-# the timestamp field of the FIT: the build time of this image
-python3 /otg/fit-replace-kernel.py boot.img /out/kernel.lz4 /out/BOOTIMG1-lumen-otg.img "$(date +%s)"
+# the timestamp field of the FIT: pinned, see FIT_TIMESTAMP
+python3 /otg/fit-replace-kernel.py boot.img /out/kernel.lz4 /out/BOOTIMG1-lumen-otg.img "$FIT_TIMESTAMP"
 # config: Sony defconfig as is
 diff /stockbuild/config.stock /out/config.otg >/dev/null && echo "ok   config is Sony defconfig, unchanged" || { echo "FAIL config differs"; fail=1; }
 # exports: same set as the stock-config build, none missing in the stock Image
@@ -116,6 +123,9 @@ h=$(dumpimage -l /out/BOOTIMG1-lumen-otg.img 2>/dev/null | awk "/Image 0/{f=1} f
 [ "$(stat -c%s /out/BOOTIMG1-lumen-otg.img)" = 8388608 ] && echo "ok   8 MiB, the BOOTIMG1 partition size" || { echo "FAIL size"; fail=1; }
 dumpimage -l /out/BOOTIMG1-lumen-otg.img 2>/dev/null | grep -vE "^ *(Created|Architecture|OS):" | sed "s/^/     /"
 (cd /out && md5sum BOOTIMG1-lumen-otg.img > BOOTIMG1-lumen-otg.img.md5 && cat BOOTIMG1-lumen-otg.img.md5)
+# the build checked on a console, byte for byte (what Lumen writes)
+[ "$(cut -d" " -f1 /out/BOOTIMG1-lumen-otg.img.md5)" = "$PATCH_MD5" ] && echo "ok   md5 is the console-checked build ($PATCH_MD5)" \
+  || { echo "FAIL md5 is not the console-checked build $PATCH_MD5 (kernel changed or not reproducible)"; fail=1; }
 [ $fail = 0 ] && echo "ALL OK" || { echo "SOME CHECKS FAILED"; exit 1; }
 ' 2>&1 | tee "$OUT/check.txt"
 grep -q "^ALL OK" "$OUT/check.txt"
