@@ -187,6 +187,13 @@ Tagged releases (`vX.Y.Z`, see `CHANGELOG.md`) are built by `.github/workflows/r
 every component from its pinned upstream version, gated with `psc-check`, published with
 `versions.txt` and `SHA256SUMS`. The console's root filesystem the builds link against is
 not part of this repository; CI fetches it from a private store (`PSC_SYSROOT_TOKEN`).
+A component that did not change since the previous release is not built again: each
+release publishes `build-keys.txt`, one key per component and per core (a hash of its
+recipe's git tree, the toolchain recipe and the sysroot tag, `scripts/build-keys.sh`), and
+the next one takes every component with the same key from it, with its check reports,
+each file verified against that release's `SHA256SUMS` (`scripts/reuse-release.sh`). The
+release notes list what was taken. Run the workflow by hand with `rebuild_all` to build
+everything.
 Lumen PSX uses `.github/actions/toolchain` and the release assets.
 
 psc-platform is free software under the GNU GPL v3.0 or later (`LICENSE`); the upstream

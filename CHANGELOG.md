@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [SemVer](http
 
 ## [Unreleased]
 
+### Changed
+- Releases build only what changed: a component (compositor, RetroArch, SDL, network,
+  Bluetooth, debug helpers, kernel modules and images, each libretro core) whose build key
+  matches the previous release's is taken from it with its check reports, verified against
+  its `SHA256SUMS` (`scripts/build-keys.sh`, `scripts/reuse-release.sh`). New release
+  assets: `build-keys.txt`, `psc-cores-reports.tar.gz`. `rebuild_all` on a manual run
+  builds everything. The first release with this change still builds everything.
+
 ## [2.9.0] - 2026-12-04
 
 The rear micro-USB port as a USB host, and the DualSense's battery.
