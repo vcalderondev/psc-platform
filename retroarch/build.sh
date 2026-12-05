@@ -14,7 +14,9 @@
 # Video: Wayland context (xdg-shell, the only protocol it needs besides wl_compositor /
 # wl_shm; it does not use xdg-output) + EGL + GLES 3.2 of the console's PowerVR stack.
 # KMS/GBM is built in too as a fallback context (video_context_driver = "kms" runs
-# without a compositor). Audio: ALSA (S16, see patches/0001). Input: udev.
+# without a compositor). Audio: ALSA (S16, see patches/0001). Input: udev. Menu: every
+# stock driver; Ozone carries the "Lumen PSX" colour theme (patches/0005), whose art and
+# fonts the frontend ships in its assets_directory.
 #
 # It links libwayland-client/-cursor 1.26 (built here, the same release the compositor
 # ships) and the CONSOLE's libwayland-egl (its Mesa 17 EGL needs the old wl_egl_window
@@ -157,6 +159,8 @@ for k in HAVE_WAYLAND HAVE_EGL HAVE_OPENGLES3 HAVE_ALSA HAVE_UDEV HAVE_KMS; do
   grep -q "^$k = 1" config.mk || { echo "configure: $k missing"; grep -E "^HAVE_(WAYLAND|EGL|KMS|ALSA|UDEV|OPENGLES)" config.mk; exit 1; }
 done
 step retroarch-build make -j"$JOBS"
+# menu: Ozone (built in with the GL context) with patch 0005's "Lumen PSX" colour theme
+grep -qa 'Lumen PSX' retroarch || { echo "Ozone's Lumen PSX theme is missing from the binary"; exit 1; }
 
 # ---- package
 rm -rf "$STAGE" && mkdir -p "$STAGE/bin" "$STAGE/share/retroarch/autoconfig"
