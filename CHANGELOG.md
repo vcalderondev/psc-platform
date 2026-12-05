@@ -5,6 +5,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [SemVer](http
 
 ## [Unreleased]
 
+### Added
+- RetroArch: Ozone's **Lumen PSX** colour theme (`retroarch/patches/0005`,
+  `ozone_menu_color_theme = "14"`), the in-game menu in the Lumen design: flat
+  navy-black, a white focus ring around a quiet white fill, no gradients, lines or pulsing
+  cursor, Lumen's switch for on / off values, and sized by the output's height (x1.5 at
+  1080p) instead of RetroArch's DPI guess, which the EDID-less HDMI defeats. Its quick
+  menu shows the running game's cover from `LUMEN_RA_COVER` (set by the frontend). The frontend
+  ships its art and fonts (`assets_directory`); see README "Menu: Ozone's Lumen PSX
+  theme". In every theme, an icon missing from the assets is no longer drawn as an empty
+  box. The build fails if the theme is not in the binary.
+
 ### Changed
 - Releases build only what changed: a component (compositor, RetroArch, SDL, network,
   Bluetooth, debug helpers, kernel modules and images, each libretro core) whose build key
