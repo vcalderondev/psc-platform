@@ -105,8 +105,13 @@ in-game menu the [Lumen design](https://github.com/vcalderondev/lumen-design) lo
 navy-black (`#040608`, 90 % over a running game), white text, a white focus ring around a
 quiet white fill instead of a coloured row, hairline separators, no gradients and no
 pulsing cursor, and Lumen's on/off switch (a pill track in the accent and a light knob)
-instead of the ON / OFF labels. The patch only adds the theme (and the switch it draws);
-the other themes and drivers are untouched.
+instead of the ON / OFF labels. With the theme, the quick menu of a running game also
+shows the game's cover in Ozone's thumbnail bar: the image named by the `LUMEN_RA_COVER`
+environment variable (the frontend sets it, from its own cover layouts), in its own shape,
+drawn by the state-thumbnail viewer and without its fullscreen view; with state screenshots
+on (`savestate_thumbnail_enable`, off by default on ARM) the Save state and Load state rows
+still show the state's screenshot, and without a cover there is no bar. RetroArch's thumbnail folders are not involved. The patch
+only adds the theme (and what it draws); the other themes and drivers are untouched.
 
 Why Ozone and not a menu driver of our own: Ozone already lays out what Lumen's settings
 look like (a rail on the left, rows with a description under each, hints at the foot),
