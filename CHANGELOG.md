@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [SemVer](http
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-06
+
+RetroArch's in-game menu in the Lumen PSX look, and games at 1080p on the KMS context.
+
 ### Added
 - RetroArch: Ozone's **Lumen PSX** colour theme (`retroarch/patches/0005`,
   `ozone_menu_color_theme = "14"`), the in-game menu in the Lumen design: flat
