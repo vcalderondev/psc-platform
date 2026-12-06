@@ -16,6 +16,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [SemVer](http
   theme". In every theme, an icon missing from the assets is no longer drawn as an empty
   box. The build fails if the theme is not in the binary.
 
+### Fixed
+- RetroArch with the KMS context (Sony's Weston stopped, when the PSC compositor does not
+  run) offers 1920x1080@60 (CEA VIC 16) beside 1280x720@60 in the EDID-less HDMI fallback
+  (`retroarch/patches/0002`): `video_fullscreen_x/y = 1920 x 1080` picks it, so a 1080p
+  frontend no longer switches the TV to 720p for a game. 0 x 0 still takes 720p.
+
 ### Changed
 - Releases build only what changed: a component (compositor, RetroArch, SDL, network,
   Bluetooth, debug helpers, kernel modules and images, each libretro core) whose build key
