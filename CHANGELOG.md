@@ -5,6 +5,27 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [SemVer](http
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-06
+
+RetroArch's in-game menu in the Lumen PSX look, and games at 1080p on the KMS context.
+
+### Added
+- RetroArch: Ozone's **Lumen PSX** colour theme (`retroarch/patches/0005`,
+  `ozone_menu_color_theme = "14"`), the in-game menu in the Lumen design: flat
+  navy-black, a white focus ring around a quiet white fill, no gradients, lines or pulsing
+  cursor, Lumen's switch for on / off values, and sized by the output's height (x1.5 at
+  1080p) instead of RetroArch's DPI guess, which the EDID-less HDMI defeats. Its quick
+  menu shows the running game's cover from `LUMEN_RA_COVER` (set by the frontend). The frontend
+  ships its art and fonts (`assets_directory`); see README "Menu: Ozone's Lumen PSX
+  theme". In every theme, an icon missing from the assets is no longer drawn as an empty
+  box. The build fails if the theme is not in the binary.
+
+### Fixed
+- RetroArch with the KMS context (Sony's Weston stopped, when the PSC compositor does not
+  run) offers 1920x1080@60 (CEA VIC 16) beside 1280x720@60 in the EDID-less HDMI fallback
+  (`retroarch/patches/0002`): `video_fullscreen_x/y = 1920 x 1080` picks it, so a 1080p
+  frontend no longer switches the TV to 720p for a game. 0 x 0 still takes 720p.
+
 ### Changed
 - Releases build only what changed: a component (compositor, RetroArch, SDL, network,
   Bluetooth, debug helpers, kernel modules and images, each libretro core) whose build key

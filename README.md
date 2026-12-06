@@ -9,7 +9,7 @@ build artefacts; it has no frontend logic of its own.
 |---|---|---|
 | `toolchain/` | Docker image with GCC 12.3 targeting the PSC (armhf, glibc 2.24 sysroot), linking against the console's own libraries; `toolchain/psc <cmd>` runs a command in it, `psc-check` verifies a binary loads on the console | image `psc-toolchain:gcc12-glibc2.24` |
 | `compositor/` | Wayland 1.26.0 + Weston 16.0.2 with the PSC patches (`compositor/patches/`), libdrm 2.4.124, libseat 0.9.1 and a gbm compat shim, replacing Sony's Weston 1.11 at run time from RAM (overlay on `/usr`, nothing written to the eMMC) | `out/compositor/psc-weston-16.tar.gz` |
-| `retroarch/` | RetroArch 1.22.2 with PSC patches (`retroarch/patches/`: ALSA S16, HDMI without EDID for KMS, GLES 2 attributes on Wayland, `GET_STATUS` for a core without an `.info` file): Wayland xdg-shell + EGL/GLES 3.2 (KMS/GBM as a fallback context), ALSA, udev; links libwayland-client 1.26 (from the compositor overlay) and the console's libwayland-egl; plus the libretro joypad profiles | `out/retroarch/psc-retroarch.tar.gz` |
+| `retroarch/` | RetroArch 1.22.2 with PSC patches (`retroarch/patches/`: ALSA S16, HDMI without EDID for KMS, GLES 2 attributes on Wayland, `GET_STATUS` for a core without an `.info` file, Ozone's "Lumen PSX" colour theme): Wayland xdg-shell + EGL/GLES 3.2 (KMS/GBM as a fallback context), ALSA, udev; links libwayland-client 1.26 (from the compositor overlay) and the console's libwayland-egl; plus the libretro joypad profiles | `out/retroarch/psc-retroarch.tar.gz` |
 | `tools/debug/` | `psc-crash.so`, an LD_PRELOAD crash reporter (registers, stack scan, library map; resolve with `retroarch.debug`) | `out/debug/psc-crash.so` |
 | `cores/pcsx_rearmed/` | PCSX-ReARMed libretro core, upstream `libretro/pcsx_rearmed` (pinned commit), upstream's PSC target `classic_armv8_a35` (NEON GPU, ari64 dynarec) | `out/cores/pcsx_rearmed_libretro.so` |
 | `cores/build.sh` | more libretro cores from pinned upstream commits (`cores/cores.list`): FCEUmm (NES), Snes9x (SNES), Genesis Plus GX (Mega Drive), Gambatte (Game Boy / Color), gpSP (GBA), Mupen64Plus-Next (N64, hardware rendered: GLideN64 on GLES 3), FinalBurn Neo (arcade); each with its PSC make target or Cortex-A35 tuning, static libstdc++, psc-check gate | `out/cores/<name>_libretro.so` |
@@ -96,6 +96,40 @@ composes everything with GL (no client buffer on a KMS plane), a debugging switc
 Tested on the console (2026-11-14): atomic KMS at 1920x1080, Lumen at ~59 fps, RetroArch
 1.22 + PCSX-ReARMed starting and exiting back to the frontend, with this libdrm and the
 gbm shim loaded by the PowerVR driver.
+
+## Menu: Ozone's "Lumen PSX" theme
+
+RetroArch is built with all its menu drivers. `retroarch/patches/0005` adds a colour theme
+to Ozone, **Lumen PSX** (`ozone_menu_color_theme = "14"`), so a frontend can give the
+in-game menu the [Lumen design](https://github.com/vcalderondev/lumen-design) look: flat
+navy-black (`#040608`, 90 % over a running game), white text, a white focus ring around a
+quiet white fill instead of a coloured row, hairline separators, no gradients and no
+pulsing cursor, and Lumen's on/off switch (a pill track in the accent and a light knob)
+instead of the ON / OFF labels. With the theme, the quick menu of a running game also
+shows the game's cover in Ozone's thumbnail bar: the image named by the `LUMEN_RA_COVER`
+environment variable (the frontend sets it, from its own cover layouts), in its own shape,
+drawn by the state-thumbnail viewer and without its fullscreen view; with state screenshots
+on (`savestate_thumbnail_enable`, off by default on ARM) the Save state and Load state rows
+still show the state's screenshot, and without a cover there is no bar. RetroArch's thumbnail folders are not involved. The patch
+only adds the theme (and what it draws); the other themes and drivers are untouched.
+
+Why Ozone and not a menu driver of our own: Ozone already lays out what Lumen's settings
+look like (a rail on the left, rows with a description under each, hints at the foot),
+draws with a few textured quads per row on the GLES 2 path of the `gl` driver, and is only
+drawn while the menu is open (the game is paused under it), so its GPU cost on the GE8300
+does not compete with a game; its RAM is its font atlases and a handful of small textures.
+A new driver would mean thousands of lines against RetroArch's menu driver interface,
+which changes between releases; RGUI (a bitmap font on a low-resolution framebuffer)
+cannot carry Lumen's type or shapes. The patch touches one theme table, one setting label
+and the value drawing of a row, so it moves with a RetroArch upgrade at little cost.
+
+The theme's art and fonts are the frontend's (`assets_directory`): Ozone reads
+`ozone/regular.ttf`, `ozone/bold.ttf`, `ozone/png/cursor_border.png` and
+`ozone/png/lumen/{cursor_noborder,cursor_static,switch,switch_knob,check}.png`, and the
+button icons of its hints from `xmb/monochrome/png/input_*.png`; Lumen PSX ships them
+(its `scripts/ra-assets.sh`). With `menu_ignore_missing_assets = "true"` Ozone draws
+without the rest of the stock icon set (rows without an icon start at the icon's place);
+the theme's own art is required, since Ozone draws its cursor from it.
 
 ## Hardware-rendered cores (N64, PSP)
 

@@ -12,30 +12,48 @@ index 10fb388..8a46ce2 100644
  #include <compat/strl.h>
  
  #include <retro_miscellaneous.h>
-@@ -63,6 +66,67 @@ bool drm_get_resources(int fd)
+@@ -63,6 +66,86 @@ bool drm_get_resources(int fd)
     return true;
  }
  
 +/* PSC (MediaTek MT8167) fallback: the HDMI DDC/EDID read fails on the
 + * PlayStation Classic, so the connector reports no modes (and may not report
-+ * "connected"). Weston works around it with a forced 1280x720 mode in
-+ * weston.ini; do the same: CEA-861 VIC 4, 1280x720@60, 74.25 MHz. */
-+static void drm_fill_cea_720p60(drmModeModeInfo *m)
++ * "connected"). Weston works around it with a forced mode in weston.ini; do
++ * the same with the two CEA-861 modes it uses: VIC 4, 1280x720@60, 74.25 MHz
++ * (mode 0, what video_fullscreen_x/y = 0 takes) and VIC 16, 1920x1080@60,
++ * 148.5 MHz (video_fullscreen_x/y = 1920 x 1080 picks it). */
++static void drm_fill_cea_mode(drmModeModeInfo *m, bool fhd)
 +{
 +   memset(m, 0, sizeof(*m));
-+   m->clock       = 74250;
-+   m->hdisplay    = 1280;
-+   m->hsync_start = 1390;
-+   m->hsync_end   = 1430;
-+   m->htotal      = 1650;
-+   m->vdisplay    = 720;
-+   m->vsync_start = 725;
-+   m->vsync_end   = 730;
-+   m->vtotal      = 750;
++   if (fhd)
++   {
++      m->clock       = 148500;
++      m->hdisplay    = 1920;
++      m->hsync_start = 2008;
++      m->hsync_end   = 2052;
++      m->htotal      = 2200;
++      m->vdisplay    = 1080;
++      m->vsync_start = 1084;
++      m->vsync_end   = 1089;
++      m->vtotal      = 1125;
++      strlcpy(m->name, "1920x1080", sizeof(m->name));
++   }
++   else
++   {
++      m->clock       = 74250;
++      m->hdisplay    = 1280;
++      m->hsync_start = 1390;
++      m->hsync_end   = 1430;
++      m->htotal      = 1650;
++      m->vdisplay    = 720;
++      m->vsync_start = 725;
++      m->vsync_end   = 730;
++      m->vtotal      = 750;
++      strlcpy(m->name, "1280x720", sizeof(m->name));
++   }
 +   m->vrefresh    = 60;
 +   m->flags       = DRM_MODE_FLAG_PHSYNC | DRM_MODE_FLAG_PVSYNC;
-+   m->type        = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED;
-+   strlcpy(m->name, "1280x720", sizeof(m->name));
++   m->type        = DRM_MODE_TYPE_DRIVER | (fhd ? 0 : DRM_MODE_TYPE_PREFERRED);
 +}
 +
 +static bool drm_get_fallback_connector(int fd)
@@ -53,19 +71,20 @@ index 10fb388..8a46ce2 100644
 +      {
 +         if (conn->count_modes == 0)
 +         {
-+            drmModeModeInfo *mode = (drmModeModeInfo*)calloc(1, sizeof(*mode));
++            drmModeModeInfo *mode = (drmModeModeInfo*)calloc(2, sizeof(*mode));
 +            if (!mode)
 +            {
 +               drmModeFreeConnector(conn);
 +               return false;
 +            }
-+            drm_fill_cea_720p60(mode);
++            drm_fill_cea_mode(&mode[0], false);
++            drm_fill_cea_mode(&mode[1], true);
 +            /* libdrm frees conn->modes with drmFree() == free() */
 +            free(conn->modes);
 +            conn->modes       = mode;
-+            conn->count_modes = 1;
++            conn->count_modes = 2;
 +            RARCH_WARN("[DRM] Connector %d (HDMI) reports no modes (EDID unreadable?): "
-+                  "using fallback 1280x720@60.\n", i);
++                  "using fallback 1280x720@60 and 1920x1080@60.\n", i);
 +         }
 +         RARCH_WARN("[DRM] Using HDMI connector %d as fallback (connection state %d).\n",
 +               i, conn->connection);
@@ -80,7 +99,7 @@ index 10fb388..8a46ce2 100644
  bool drm_get_connector(int fd, unsigned monitor_index)
  {
     unsigned i;
-@@ -113,7 +177,7 @@ bool drm_get_connector(int fd, unsigned monitor_index)
+@@ -113,7 +196,7 @@ bool drm_get_connector(int fd, unsigned monitor_index)
        g_drm_connector = NULL;
     }
  
@@ -89,7 +108,7 @@ index 10fb388..8a46ce2 100644
     {
        RARCH_WARN("[DRM] Couldn't get device connector.\n");
        return false;
-@@ -156,6 +220,16 @@ bool drm_get_encoder(int fd)
+@@ -156,6 +239,16 @@ bool drm_get_encoder(int fd)
        g_drm_encoder = NULL;
     }
  
@@ -106,7 +125,7 @@ index 10fb388..8a46ce2 100644
     if (!g_drm_encoder)
     {
        RARCH_WARN("[DRM] Couldn't find DRM encoder.\n");
-@@ -178,6 +252,20 @@ bool drm_get_encoder(int fd)
+@@ -178,6 +271,20 @@ bool drm_get_encoder(int fd)
  void drm_setup(int fd)
  {
     g_crtc_id        = g_drm_encoder->crtc_id;
