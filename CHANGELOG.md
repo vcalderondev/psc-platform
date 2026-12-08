@@ -5,18 +5,36 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [SemVer](http
 
 ## [Unreleased]
 
-## [2.10.0] - 2026-12-06
+## [2.11.0] - 2026-12-08
 
-RetroArch's in-game menu in the Lumen PSX look, and games at 1080p on the KMS context.
+The platform follows the product's rename to LPSX.
+
+### Changed
+- Everything says LPSX: the boot payload starts `/media/lpsx/boot.sh` and reads
+  `<stick>/lpsx/` (settings, splash pictures, `disable-boot`, `no-modules`, logs), its splash
+  program is `lpsx-splash`, RetroArch's Ozone colour theme is `LPSX` (patch
+  `0005-ozone-lpsx-theme.patch`, art in `ozone/png/lpsx/`), the cover comes from
+  `LPSX_RA_COVER`, and the rear-boot kernel image is `BOOTIMG1-lpsx-otg.img`.
 
 ### Added
-- RetroArch: Ozone's **Lumen PSX** colour theme (`retroarch/patches/0005`,
-  `ozone_menu_color_theme = "14"`), the in-game menu in the Lumen design: flat
+- The payload moves the stick's old home folder (`lumen/`) to `lpsx/` before anything
+  else, once: a folder rename, or, when an `lpsx/` is already there, whatever it lacks moves
+  in (settings, profiles, saves, backups) and its own files win; the old folder goes only
+  when every move worked. The installed release's `MANIFEST` is rewritten to the new paths.
+  Scenarios `legacy-rename` and `legacy-merge` in `boot/test/run-start-tests.sh`.
+
+## [2.10.0] - 2026-12-06
+
+RetroArch's in-game menu in the LPSX look, and games at 1080p on the KMS context.
+
+### Added
+- RetroArch: Ozone's **LPSX** colour theme (`retroarch/patches/0005`,
+  `ozone_menu_color_theme = "14"`), the in-game menu in the LPSX design: flat
   navy-black, a white focus ring around a quiet white fill, no gradients, lines or pulsing
-  cursor, Lumen's switch for on / off values, and sized by the output's height (x1.5 at
+  cursor, LPSX's switch for on / off values, and sized by the output's height (x1.5 at
   1080p) instead of RetroArch's DPI guess, which the EDID-less HDMI defeats. Its quick
-  menu shows the running game's cover from `LUMEN_RA_COVER` (set by the frontend). The frontend
-  ships its art and fonts (`assets_directory`); see README "Menu: Ozone's Lumen PSX
+  menu shows the running game's cover from `LPSX_RA_COVER` (set by the frontend). The frontend
+  ships its art and fonts (`assets_directory`); see README "Menu: Ozone's LPSX
   theme". In every theme, an icon missing from the assets is no longer drawn as an empty
   box. The build fails if the theme is not in the binary.
 
@@ -45,14 +63,14 @@ The rear micro-USB port as a USB host, and the DualSense's battery.
   the pad already sends; over Bluetooth the driver turns the pad's full report (0x31) on
   and repacks each one into the simple report (0x01) the HID descriptor describes before
   the HID core parses it, so buttons, sticks and the PS button reach RetroArch, SDL and
-  lumen-buttons exactly as before. Lumen PSX shows the charge beside each controller.
+  lpsx-buttons exactly as before. LPSX shows the charge beside each controller.
 - The rear micro-USB port as a USB host (`kernel/otg/`): `psc-otg.ko`, loaded from RAM on
   the stock kernel (Bluetooth adapters and hubs on a powered OTG adapter there, checked on a
   console), and the rear-boot kernel image for BOOTIMG1 (`build-otg-kernel.sh`: Sony's
-  kernel plus the built-in `psc_boot_host`), with which a console boots a Lumen stick from
-  the rear port (checked on a console). Lumen PSX installs it from Settings. The image is
+  kernel plus the built-in `psc_boot_host`), with which a console boots a LPSX stick from
+  the rear port (checked on a console). LPSX installs it from Settings. The image is
   reproducible (pinned FIT timestamp) and the release build fails unless it is byte for
-  byte the build checked on a console. Release assets: `BOOTIMG1-lumen-otg.img`,
+  byte the build checked on a console. Release assets: `BOOTIMG1-lpsx-otg.img`,
   `psc-otg.ko`, `kernel-otg-check.txt`, `kernel-otg-module-check.txt`.
 
 ## [2.8.0] - 2026-11-27
@@ -61,7 +79,7 @@ FinalBurn Neo for the arcade system, and every core at its current upstream comm
 
 ### Added
 - FinalBurn Neo (`fbneo_libretro.so`, arcade) in `cores/cores.list`, with upstream's PSC
-  target `classic_armv8_a35` (NEON, Cyclone 68000). Lumen PSX's Arcade system already
+  target `classic_armv8_a35` (NEON, Cyclone 68000). LPSX's Arcade system already
   launches it; until now the core had to be copied to the USB drive by hand. FinalBurn
   Neo has its own non-commercial license.
 
@@ -99,7 +117,7 @@ Ethernet drivers load, and a DualSense on Bluetooth plays with RetroArch's stock
 
 ## [2.6.0] - 2026-11-20
 
-Bluetooth audio and many more USB Wi-Fi / Bluetooth adapters for Lumen PSX on Sony's stock
+Bluetooth audio and many more USB Wi-Fi / Bluetooth adapters for LPSX on Sony's stock
 kernel, still entirely from RAM. Built and gated here (psc-check, the stock-kernel module
 checks); on the console so far: a Realtek RTL8821C's Bluetooth pairs controllers with the
 new btrtl and its firmware.
@@ -132,16 +150,16 @@ new btrtl and its firmware.
 
 ## [2.5.0] - 2026-11-17
 
-Wi-Fi, Bluetooth controllers, USB Ethernet and SDL3 for Lumen PSX, all from RAM: new
+Wi-Fi, Bluetooth controllers, USB Ethernet and SDL3 for LPSX, all from RAM: new
 packages a frontend unpacks to /tmp or overlays on /usr; nothing on the eMMC changes.
-Verified on the console: SDL3 runs Lumen on Weston 16; on Sony's stock kernel the USB
+Verified on the console: SDL3 runs LPSX on Weston 16; on Sony's stock kernel the USB
 Ethernet modules load. Not yet tried with real Wi-Fi / Bluetooth / Ethernet adapters.
 
 ### Added
 - `psc-sdl3.tar.gz` (`sdl/build.sh`): SDL3 3.4.20 and sdl2-compat 2.32.74 (the SDL2 API
   on SDL3) for /usr: Wayland with xdg-shell, GLES, ALSA, udev and HIDAPI over hidraw
   (DualShock 4, DualSense, Switch Pro, Xbox pads). Every system library is loaded at run
-  time; psc-check covers the console's own SDL2_image/ttf/mixer and Lumen against it.
+  time; psc-check covers the console's own SDL2_image/ttf/mixer and LPSX against it.
 - `psc-net.tar.gz` (`net/build.sh`): OpenSSL 4.1.0, wpa_supplicant 2.12 (+ wpa_cli,
   wpa_passphrase), iw 6.17, libnl 3.12.0 (genl), curl 8.23.0, zlib 1.4, BusyBox 1.38.0
   ntpd, Mozilla's CA bundle (2026-11-05) and the linux-firmware 20261019 files the stock
@@ -165,11 +183,11 @@ Ethernet modules load. Not yet tried with real Wi-Fi / Bluetooth / Ethernet adap
 
 ### Fixed
 - RetroArch crashed a few seconds into every game (`retroarch exit=139`, any core) with
-  Lumen 0.12.0: a segfault at address 0 in `command_get_status`, on the first `GET_STATUS`
-  network command after the content was up. Lumen's `retroarch.cfg` sets
+  LPSX 0.12.0: a segfault at address 0 in `command_get_status`, on the first `GET_STATUS`
+  network command after the content was up. LPSX's `retroarch.cfg` sets
   `libretro_directory`, RetroArch makes a core info entry for every core library in that
-  folder, and without a matching `.info` file (Lumen ships none) the entry's `system_id` is
-  NULL; `GET_STATUS` printed it unchecked. `lumen-buttons`' watchdog asks `GET_STATUS`
+  folder, and without a matching `.info` file (LPSX ships none) the entry's `system_id` is
+  NULL; `GET_STATUS` printed it unchecked. `lpsx-buttons`' watchdog asks `GET_STATUS`
   every 2 s. `retroarch/patches/0004`: the system id falls back to the core's own name
   (`GET_STATUS PLAYING PCSX-ReARMed,<content>,crc32=...`), as it already did without a
   core info entry, and no field of the answer can be NULL. No `.info` files are added: the
@@ -180,7 +198,7 @@ Ethernet modules load. Not yet tried with real Wi-Fi / Bluetooth / Ethernet adap
 - `retroarch/test/get-status.sh`, run by `retroarch/build.sh` on the binary it just built
   (`out/retroarch/get-status.txt`, also in the release): it starts a game with the console
   binary under ARM emulation (the console's own loader and libraries, null video / audio
-  drivers, a 60-line test core, `libretro_directory` as Lumen sets it) and asks
+  drivers, a 60-line test core, `libretro_directory` as LPSX sets it) and asks
   `GET_STATUS`, without and with an `.info` file. The 2.4.0 binary fails it (exit 139 on
   the question); a failure stops the build. Without ARM emulation on the build machine it
   reports SKIPPED; the release workflow installs qemu-user for it.
@@ -189,11 +207,11 @@ Ethernet modules load. Not yet tried with real Wi-Fi / Bluetooth / Ethernet adap
 
 ### Added
 - Boot payload: the splash shows "Loading" with three animated dots at the bottom right,
-  in the language Lumen is set to (`<stick>/lumen/settings.ini`, English as fallback; the
-  text is a picture per language from Lumen's `assets/boot/`, also packed in the payload).
+  in the language LPSX is set to (`<stick>/lpsx/settings.ini`, English as fallback; the
+  text is a picture per language from LPSX's `assets/boot/`, also packed in the payload).
   It starts the moment Sony's boot animation ends, before the rest of the teardown, and
-  `/tmp/lumen-splash.sh` lets Lumen's `boot.sh` show it again on the new compositor
-  (`payload/splash.sh`, `lumen-splash --text`). Verified on the console (1080p, Weston 16):
+  `/tmp/lpsx-splash.sh` lets LPSX's `boot.sh` show it again on the new compositor
+  (`payload/splash.sh`, `lpsx-splash --text`). Verified on the console (1080p, Weston 16):
   the splash is up 0.3 s after Sony's animation ends.
 
 ## [2.3.1] - 2026-11-15
@@ -244,10 +262,10 @@ Ethernet modules load. Not yet tried with real Wi-Fi / Bluetooth / Ethernet adap
 ## [2.2.0] - 2026-11-14
 
 ### Added
-- `boot/`: Lumen's own USB boot payload, replacing Project Eris' loader.
-  - It mounts the stick rw, stops Sony's UI, shows the splash (`lumen-splash`, the
-    console's SDL 2.0.4) and runs `/media/lumen/boot.sh`.
-  - It never writes the eMMC. With no Lumen on the stick, or `lumen/disable-boot`, it
+- `boot/`: LPSX's own USB boot payload, replacing Project Eris' loader.
+  - It mounts the stick rw, stops Sony's UI, shows the splash (`lpsx-splash`, the
+    console's SDL 2.0.4) and runs `/media/lpsx/boot.sh`.
+  - It never writes the eMMC. With no LPSX on the stick, or `lpsx/disable-boot`, it
     hands the console back to Sony's menu.
   - Release asset `psc-boot-payload.tar.gz` is **unsigned**. Consumers sign it with
     `.github/actions/boot-payload`, from a private input, and verify it with the
@@ -264,7 +282,7 @@ Ethernet modules load. Not yet tried with real Wi-Fi / Bluetooth / Ethernet adap
     the stock image).
   - Release asset `psc-kernel-modules.tar.gz`.
 - `boot/release-layout.sh`: turns a frontend release zip into the ready-to-use stick
-  layout (`d8781dae-…/`, `lumen/`, `games/`), with no Eris.
+  layout (`d8781dae-…/`, `lpsx/`, `games/`), with no Eris.
 - `versions.txt`: `kernel` (the Sony source the modules are built from).
 
 ## [2.1.0] - 2026-11-14
@@ -280,7 +298,7 @@ Ethernet modules load. Not yet tried with real Wi-Fi / Bluetooth / Ethernet adap
 
 ### Removed
 - Weston 6.0.1 (`psc-weston-6.tar.gz`) and its patches. Weston 16 is the only PSC
-  compositor: on the console it runs Lumen at ~59 fps at 1080p and RetroArch 1.22 starts
+  compositor: on the console it runs LPSX at ~59 fps at 1080p and RetroArch 1.22 starts
   and exits back to the frontend cleanly. Without it a frontend falls back to Sony's
   Weston 1.11 and RetroArch's KMS context.
 

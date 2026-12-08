@@ -71,10 +71,10 @@ if same bt && get psc-bt.tar.gz bt-psc-check.txt; then
   took bt; echo REUSE_BT=1
 fi
 if same kernel && get psc-kernel-modules.tar.gz psc-netmod-stock.tar.gz kernel-net-modules-check.txt \
-     psc-otg.ko BOOTIMG1-lumen-otg.img kernel-otg-check.txt kernel-otg-module-check.txt; then
+     psc-otg.ko BOOTIMG1-lpsx-otg.img kernel-otg-check.txt kernel-otg-module-check.txt; then
   mkdir -p "$O/kernel"; tar xzf "$P/psc-kernel-modules.tar.gz" -C "$O/kernel"   # modules/, config.diff
   put psc-netmod-stock.tar.gz kernel-net/psc-netmod-stock.tar.gz; put kernel-net-modules-check.txt kernel-net/check.txt
-  put psc-otg.ko kernel-otg/psc-otg.ko; put BOOTIMG1-lumen-otg.img kernel-otg/BOOTIMG1-lumen-otg.img
+  put psc-otg.ko kernel-otg/psc-otg.ko; put BOOTIMG1-lpsx-otg.img kernel-otg/BOOTIMG1-lpsx-otg.img
   put kernel-otg-check.txt kernel-otg/check.txt; put kernel-otg-module-check.txt kernel-otg/check-module.txt
   took kernel; echo REUSE_KERNEL=1
 fi

@@ -98,7 +98,7 @@ jobs:
       - name: Bluetooth (BlueZ, GLib)
         if: env.REUSE_BT != '1'
         run: $PSC_TOOLCHAIN/psc sh psc-platform/bt/build.sh
-      # Lumen's boot payload, UNSIGNED (no key in this repository or its CI): lumen's release
+      # LPSX's boot payload, UNSIGNED (no key in this repository or its CI): lpsx's release
       # signs it with .github/actions/boot-payload from a private input.
       - name: Boot payload (unsigned)
         run: |
@@ -125,7 +125,7 @@ jobs:
           tar czf "$D/psc-kernel-modules.tar.gz" -C $O/kernel modules/overlay.ko modules/xpad.ko \
               modules/SHA256SUMS modules/check.txt config.diff
           cp $O/kernel/modules/check.txt "$D/kernel-modules-check.txt"
-          cp $O/kernel-otg/psc-otg.ko $O/kernel-otg/BOOTIMG1-lumen-otg.img "$D/"
+          cp $O/kernel-otg/psc-otg.ko $O/kernel-otg/BOOTIMG1-lpsx-otg.img "$D/"
           cp $O/kernel-otg/check.txt "$D/kernel-otg-check.txt"
           cp $O/kernel-otg/check-module.txt "$D/kernel-otg-module-check.txt"
           # what the next release needs to take components from this one (reuse-release.sh)

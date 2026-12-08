@@ -225,7 +225,7 @@ static int __init psc_otg_init(void)
 	if (ret)
 		return ret;
 	/*
-	 * Already a host: Lumen's kernel (psc_boot_host.c) switched USB0 at boot. Running the
+	 * Already a host: LPSX's kernel (psc_boot_host.c) switched USB0 at boot. Running the
 	 * switch again would restart the session and drop what is plugged in, the boot stick
 	 * included, so only take the state over.
 	 */

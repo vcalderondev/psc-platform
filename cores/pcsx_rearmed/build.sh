@@ -7,7 +7,7 @@
 #   toolchain/psc sh psc-platform/cores/pcsx_rearmed/build.sh   (from the workspace folder)
 #
 # Output: out/cores/pcsx_rearmed_libretro.so (+ psc-check.txt, build-info.txt).
-# The core options keep the names Lumen's graphics presets use
+# The core options keep the names LPSX's graphics presets use
 # (pcsx_rearmed_neon_enhancement_enable / _no_main); its RetroArch name is "PCSX-ReARMed".
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -47,6 +47,6 @@ psc-check "$OUT/pcsx_rearmed_libretro.so" > "$OUT/psc-check.txt" 2>&1 || { cat "
 for k in pcsx_rearmed_neon_enhancement_enable pcsx_rearmed_neon_enhancement_no_main; do
   grep -q "\"$k\"" frontend/libretro_core_options.h || { echo "core option $k no longer exists"; exit 1; }
 done
-grep -q 'library_name *= "PCSX-ReARMed"' frontend/libretro.c || { echo "library name changed (Lumen's core_options_name)"; exit 1; }
+grep -q 'library_name *= "PCSX-ReARMed"' frontend/libretro.c || { echo "library name changed (LPSX's core_options_name)"; exit 1; }
 cat "$OUT/psc-check.txt" "$OUT/build-info.txt"
 ls -la "$OUT/pcsx_rearmed_libretro.so"

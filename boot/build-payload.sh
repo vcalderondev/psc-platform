@@ -1,11 +1,11 @@
 #!/bin/sh
-# Build Lumen's own boot payload: <stick>/d8781dae-c45c-4fc1-b961-e03eedebbffb/LDIAG.BIN
+# Build LPSX's own boot payload: <stick>/d8781dae-c45c-4fc1-b961-e03eedebbffb/LDIAG.BIN
 #
 #   sh psc-platform/boot/build-payload.sh          (from the workspace folder, on the Mac)
 #
 # Steps:
-#   1. lumen-splash for the console (toolchain container, boot/splash/build.sh)
-#   2. stage payload/ = start, splash.sh, VERSION, bin/lumen-splash, assets/splash[-1080].png,
+#   1. lpsx-splash for the console (toolchain container, boot/splash/build.sh)
+#   2. stage payload/ = start, splash.sh, VERSION, bin/lpsx-splash, assets/splash[-1080].png,
 #      assets/boot/loading-<lang>[-1080].png (the splash's "Loading" text), and
 #      modules/{overlay,xpad}.ko when kernel/build-modules.sh built and checked them
 #   3. tar.gz it (GNU tar, reproducible: sorted, uid/gid 0, fixed mtime, gzip -n)
@@ -30,7 +30,7 @@ STAGE="$OUT/stage"
 ID=d8781dae-c45c-4fc1-b961-e03eedebbffb
 RCPT=siecs2@siecs2.sony.com
 SIGNER=siescph1000@siescph1000.sony.com
-SPLASH_PNG="${LUMEN_SPLASH:-$WS/lumen/assets/splash.png}"
+SPLASH_PNG="${LPSX_SPLASH:-$WS/lpsx/assets/splash.png}"
 GPG_IMAGE=psc-boot-gpg1:local
 
 die() { echo "build-payload: $*" >&2; exit 1; }
@@ -65,17 +65,17 @@ if [ "$MODE" != sign ]; then
   VER="$(git -C "$REPO" describe --always --dirty 2>/dev/null || echo unknown)"
   EPOCH="$(git -C "$REPO" log -1 --format=%ct 2>/dev/null || date +%s)"
 
-  echo "== 1. lumen-splash"
+  echo "== 1. lpsx-splash"
   # this checkout's own folder under the workspace (a worktree is not named psc-platform)
   PSC_WORKSPACE="$WS" "$REPO/toolchain/psc" sh "$(basename "$REPO")/boot/splash/build.sh"
 
   echo "== 2. stage"
   rm -rf "$STAGE"; mkdir -p "$STAGE/payload/bin" "$STAGE/payload/assets"
   cp "$HERE/payload/start" "$HERE/payload/splash.sh" "$STAGE/payload/"
-  cp "$OUT/lumen-splash" "$STAGE/payload/bin/lumen-splash"
+  cp "$OUT/lpsx-splash" "$STAGE/payload/bin/lpsx-splash"
   [ -f "$SPLASH_PNG" ] && cp "$SPLASH_PNG" "$STAGE/payload/assets/splash.png" ||
-    echo "   (no $SPLASH_PNG: the payload only uses <stick>/lumen/assets/splash.png)"
-  # the 1080p splash and the "Loading" text pictures live next to it in Lumen's assets
+    echo "   (no $SPLASH_PNG: the payload only uses <stick>/lpsx/assets/splash.png)"
+  # the 1080p splash and the "Loading" text pictures live next to it in LPSX's assets
   SPLASH_DIR="$(dirname "$SPLASH_PNG")"
   [ -f "$SPLASH_DIR/splash-1080.png" ] && cp "$SPLASH_DIR/splash-1080.png" "$STAGE/payload/assets/"
   if ls "$SPLASH_DIR/boot/"loading-*.png >/dev/null 2>&1; then
@@ -91,8 +91,8 @@ if [ "$MODE" != sign ]; then
   else
     echo "   (no checked modules in out/kernel/modules: payload without overlay.ko/xpad.ko)"
   fi
-  printf 'lumen-payload %s %s\n' "$VER" "$(date -u -d "@$EPOCH" +%Y-%m-%dT%H:%MZ 2>/dev/null || date -u -r "$EPOCH" +%Y-%m-%dT%H:%MZ)" > "$STAGE/payload/VERSION"
-  chmod 755 "$STAGE/payload/start" "$STAGE/payload/splash.sh" "$STAGE/payload/bin/lumen-splash"
+  printf 'lpsx-payload %s %s\n' "$VER" "$(date -u -d "@$EPOCH" +%Y-%m-%dT%H:%MZ 2>/dev/null || date -u -r "$EPOCH" +%Y-%m-%dT%H:%MZ)" > "$STAGE/payload/VERSION"
+  chmod 755 "$STAGE/payload/start" "$STAGE/payload/splash.sh" "$STAGE/payload/bin/lpsx-splash"
   chmod 644 "$STAGE/payload/VERSION" "$STAGE/payload/assets/"*.png "$STAGE/payload/assets/boot/"*.png 2>/dev/null || true
   sh -n "$STAGE/payload/start" || die "start: shell syntax error"
   sh -n "$STAGE/payload/splash.sh" || die "splash.sh: shell syntax error"

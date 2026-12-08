@@ -1,6 +1,6 @@
 name: PSC boot payload (sign)
 description: >
-  Signs Lumen's boot payload (psc-boot-payload.tar.gz from a psc-platform release) into
+  Signs LPSX's boot payload (psc-boot-payload.tar.gz from a psc-platform release) into
   the LDIAG.BIN that Sony's usb_watch runs, with the console keyring fetched from a
   PRIVATE repository, then verifies it with the console's own gpg/busybox/bash (needs the
   console sysroot: run the toolchain action first). Outputs the two stick files

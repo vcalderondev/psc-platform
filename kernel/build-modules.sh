@@ -2,7 +2,7 @@
 # Build loadable modules for the PlayStation Classic's STOCK Sony kernel (Linux 4.4.22,
 # "4.4.22 SMP preempt ARMv7 p2v8"), so features the stock kernel lacks can be loaded from
 # RAM at boot without flashing anything:
-#   overlay.ko  overlayfs (Lumen's PSC compositor overlays /usr)
+#   overlay.ko  overlayfs (LPSX's PSC compositor overlays /usr)
 #   xpad.ko     Xbox / Xbox 360 pads
 #
 #   sh psc-platform/kernel/build-modules.sh     (from the workspace folder, docker needed)

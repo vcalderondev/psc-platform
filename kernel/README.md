@@ -2,7 +2,7 @@
 
 Sony's stock kernel (Linux 4.4.22, BOOTIMG2 on every console, BOOTIMG1 on a never-modded
 one) lacks overlayfs (needed by the PSC compositor) and xpad. These are built here as
-loadable modules. Lumen's boot payload (`boot/`) loads them from RAM, only on that exact
+loadable modules. LPSX's boot payload (`boot/`) loads them from RAM, only on that exact
 stock build: no flash, nothing persistent.
 
 ```
@@ -51,18 +51,18 @@ PSC_STOCK_BOOTIMG=<BOOTIMG2 dump> sh psc-platform/kernel/build-otg-kernel.sh  # 
   GOT, every undefined symbol exported by the stock kernel).
 - **Rear-boot kernel** (`otg/psc_boot_host.c`, built in): the same switch from a work item
   once musb has registered its host controller (not `is_ready`, which the driver sets only
-  when a USB gadget pulls up), so Sony's `usb_watch` finds a Lumen stick on the rear port
+  when a USB gadget pulls up), so Sony's `usb_watch` finds a LPSX stick on the rear port
   at boot. Sony's defconfig unchanged; `uname -v` is the stock one, so modules built for
-  the stock kernel keep loading (`/proc/version` says `lumen@psc-platform`). Packed by
+  the stock kernel keep loading (`/proc/version` says `lpsx@psc-platform`). Packed by
   `otg/fit-replace-kernel.py` into Sony's FIT image (only the kernel data, its sha256 and
   the timestamp change), lz4 with the 4-byte size trailer the bootloader needs, padded to
   8 MiB. `build-otg-kernel.sh` checks config, exports, `uname -v`, the device tree byte for
-  byte, the lz4 frame and trailer, the FIT hash and the size. Lumen writes it with
+  byte, the lz4 frame and trailer, the FIT hash and the size. LPSX writes it with
   `kernel.sh patch` (Settings, System, Boot from the rear port), which pins its md5.
 
-Output: `out/kernel-otg/{psc-otg.ko,check-module.txt,BOOTIMG1-lumen-otg.img,.md5,check.txt}`
+Output: `out/kernel-otg/{psc-otg.ko,check-module.txt,BOOTIMG1-lpsx-otg.img,.md5,check.txt}`
 (git-ignored). The image is reproducible: its FIT timestamp is pinned, and the build fails
-unless its md5 is the one checked on a console (`PATCH_MD5`, also pinned in Lumen).
+unless its md5 is the one checked on a console (`PATCH_MD5`, also pinned in LPSX).
 
 GPL: whoever distributes these `.ko` files must offer the corresponding source (the
 pinned tarball + this folder).

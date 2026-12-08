@@ -3,8 +3,8 @@ GET_STATUS: no crash for a core without an .info file
 core_info_list_new() makes one entry per core library in libretro_directory, with or
 without a matching .info file; without one, core_info->system_id stays NULL.
 command_get_status() only checked core_info and passed that NULL to strlcpy(): SIGSEGV
-at address 0 on the first GET_STATUS after a game started. Lumen sets libretro_directory
-and ships no .info files, and lumen-buttons' watchdog asks GET_STATUS every 2 s, so every
+at address 0 on the first GET_STATUS after a game started. LPSX sets libretro_directory
+and ships no .info files, and lpsx-buttons' watchdog asks GET_STATUS every 2 s, so every
 game died a few seconds into its start (retroarch exit=139).
 
 The system id falls back to the core's library_name, as it already did when there was no

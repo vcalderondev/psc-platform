@@ -1,9 +1,9 @@
-# boot: Lumen's own USB boot payload (no Project Eris)
+# boot: LPSX's own USB boot payload (no Project Eris)
 
 The PlayStation Classic runs a signed "diag" payload from a USB stick at every boot
 (Sony's `/usr/bin/usb_watch`). Until now that payload was Project Eris' loader. This
-folder builds Lumen's own: a `start` script that mounts the stick, stops Sony's UI,
-shows Lumen's splash and runs `/media/lumen/boot.sh`. Nothing of Eris runs, and it never
+folder builds LPSX's own: a `start` script that mounts the stick, stops Sony's UI,
+shows LPSX's splash and runs `/media/lpsx/boot.sh`. Nothing of Eris runs, and it never
 writes the console's eMMC.
 
 ```
@@ -15,11 +15,11 @@ sh psc-platform/boot/verify-payload.sh <LDIAG.BIN>
 | File | What |
 |---|---|
 | `payload/start` | the payload's entry point (runs as root from `/tmp/diag/<id>/payload/`) |
-| `payload/splash.sh` | starts the splash: picks the pictures (720p / 1080p) and the "Loading" text of the language in `<stick>/lumen/settings.ini` (English if it has none). `start` runs it when Sony's animation ends and leaves `/tmp/lumen-splash.sh` so Lumen's `boot.sh` can show it again after swapping the compositor |
-| `splash/lumen-splash.c`, `splash/build.sh` | splash viewer: console SDL 2.0.4 + SDL2_image (dlopen), Wayland, until SIGTERM. A full-screen picture plus `--text <png>` at the bottom right with three animated dots, laid out like Lumen's own splash |
+| `payload/splash.sh` | starts the splash: picks the pictures (720p / 1080p) and the "Loading" text of the language in `<stick>/lpsx/settings.ini` (English if it has none). `start` runs it when Sony's animation ends and leaves `/tmp/lpsx-splash.sh` so LPSX's `boot.sh` can show it again after swapping the compositor |
+| `splash/lpsx-splash.c`, `splash/build.sh` | splash viewer: console SDL 2.0.4 + SDL2_image (dlopen), Wayland, until SIGTERM. A full-screen picture plus `--text <png>` at the bottom right with three animated dots, laid out like LPSX's own splash |
 | `build-payload.sh` | builds the splash, stages `payload/`, tar.gz, signs + encrypts, verifies |
 | `verify-payload.sh` | runs usb_watch's own checks with the console's gpg 1.4.7/busybox/bash under ARMv7 emulation, plus a tamper test |
-| `test/run-start-tests.sh` | patched/virgin console, exFAT/FAT32/ext4, no Lumen, mount failure, ... |
+| `test/run-start-tests.sh` | patched/virgin console, exFAT/FAT32/ext4, no LPSX, mount failure, ... |
 | `gpg/Dockerfile` | gpg1 + GNU tar image used for packing and signing |
 
 Output: `out/boot/LDIAG.BIN` (+ `.md5`, `verify.txt`) → `<stick>/d8781dae-c45c-4fc1-b961-e03eedebbffb/LDIAG.BIN`
@@ -40,10 +40,10 @@ this repo, only copy it into a throwaway container's `/tmp`, and `out/` plus eve
 
 | Console | Stick | Result |
 |---|---|---|
-| patched by Eris/BleemSync (`/sbin/mount.exfat` on the rootfs) | exFAT | Lumen boots |
-| any | FAT32 or ext4 (kernel filesystems) | Lumen boots |
+| patched by Eris/BleemSync (`/sbin/mount.exfat` on the rootfs) | exFAT | LPSX boots |
+| any | FAT32 or ext4 (kernel filesystems) | LPSX boots |
 | never modded ("virgin") | exFAT | Sony's usb_watch cannot mount the stick: payload never runs, stock menu (no change, no risk) |
-| any | no `lumen/boot.sh`, or `lumen/disable-boot` present, or mount fails | Sony's menu comes back, payload parks |
+| any | no `lpsx/boot.sh`, or `lpsx/disable-boot` present, or mount fails | Sony's menu comes back, payload parks |
 
 Design, verification log, console test plan and rollback:
 `research-notes/no-eris-boot.md` in the workspace.

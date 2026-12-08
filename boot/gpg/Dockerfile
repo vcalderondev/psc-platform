@@ -1,5 +1,5 @@
 # Small image with GnuPG 1.x (the console runs gpg 1.4.7) and GNU tar, for packing and
-# signing Lumen's boot payload. Nothing secret is baked in: the console keyring is
+# signing LPSX's boot payload. Nothing secret is baked in: the console keyring is
 # mounted read-only at run time and copied to the container's /tmp.
 FROM debian:bookworm-slim
 # optional corporate/host CA (git-ignored toolchain/host-ca.pem, copied by build-payload.sh)

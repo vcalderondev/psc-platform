@@ -1,6 +1,6 @@
 #!/bin/sh
 # Component versions pinned by the build recipes, as key=value lines (versions.txt in
-# every release; Lumen PSX copies it into its own release).   scripts/versions.sh [tag]
+# every release; LPSX copies it into its own release).   scripts/versions.sh [tag]
 cd "$(dirname "$0")/.."
 v() { sed -n -E "s/^(.*[ ;])?$2=([^ ;#]*).*/\2/p" "$1" | head -1; }
 echo "psc-platform=${1:-$(git describe --tags --always 2>/dev/null)}"

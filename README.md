@@ -2,21 +2,21 @@
 
 The system layer for software running on a PlayStation Classic (PSC), built from
 source: the cross toolchain and the platform components that frontends and emulators
-run on. Frontends such as [Lumen PSX](https://github.com/vcalderondev/lumen-psx) consume its
+run on. Frontends such as [LPSX](https://github.com/vcalderondev/lpsx) consume its
 build artefacts; it has no frontend logic of its own.
 
 | Part | What | Output |
 |---|---|---|
 | `toolchain/` | Docker image with GCC 12.3 targeting the PSC (armhf, glibc 2.24 sysroot), linking against the console's own libraries; `toolchain/psc <cmd>` runs a command in it, `psc-check` verifies a binary loads on the console | image `psc-toolchain:gcc12-glibc2.24` |
 | `compositor/` | Wayland 1.26.0 + Weston 16.0.2 with the PSC patches (`compositor/patches/`), libdrm 2.4.124, libseat 0.9.1 and a gbm compat shim, replacing Sony's Weston 1.11 at run time from RAM (overlay on `/usr`, nothing written to the eMMC) | `out/compositor/psc-weston-16.tar.gz` |
-| `retroarch/` | RetroArch 1.22.2 with PSC patches (`retroarch/patches/`: ALSA S16, HDMI without EDID for KMS, GLES 2 attributes on Wayland, `GET_STATUS` for a core without an `.info` file, Ozone's "Lumen PSX" colour theme): Wayland xdg-shell + EGL/GLES 3.2 (KMS/GBM as a fallback context), ALSA, udev; links libwayland-client 1.26 (from the compositor overlay) and the console's libwayland-egl; plus the libretro joypad profiles | `out/retroarch/psc-retroarch.tar.gz` |
+| `retroarch/` | RetroArch 1.22.2 with PSC patches (`retroarch/patches/`: ALSA S16, HDMI without EDID for KMS, GLES 2 attributes on Wayland, `GET_STATUS` for a core without an `.info` file, Ozone's "LPSX" colour theme): Wayland xdg-shell + EGL/GLES 3.2 (KMS/GBM as a fallback context), ALSA, udev; links libwayland-client 1.26 (from the compositor overlay) and the console's libwayland-egl; plus the libretro joypad profiles | `out/retroarch/psc-retroarch.tar.gz` |
 | `tools/debug/` | `psc-crash.so`, an LD_PRELOAD crash reporter (registers, stack scan, library map; resolve with `retroarch.debug`) | `out/debug/psc-crash.so` |
 | `cores/pcsx_rearmed/` | PCSX-ReARMed libretro core, upstream `libretro/pcsx_rearmed` (pinned commit), upstream's PSC target `classic_armv8_a35` (NEON GPU, ari64 dynarec) | `out/cores/pcsx_rearmed_libretro.so` |
 | `cores/build.sh` | more libretro cores from pinned upstream commits (`cores/cores.list`): FCEUmm (NES), Snes9x (SNES), Genesis Plus GX (Mega Drive), Gambatte (Game Boy / Color), gpSP (GBA), Mupen64Plus-Next (N64, hardware rendered: GLideN64 on GLES 3), FinalBurn Neo (arcade); each with its PSC make target or Cortex-A35 tuning, static libstdc++, psc-check gate | `out/cores/<name>_libretro.so` |
 | `cores/ppsspp/` | PPSSPP libretro core (PSP), upstream `hrydgard/ppsspp` (pinned release), hardware rendered on GLES 3, ARM32 JIT, no Vulkan, bundled FFmpeg; plus the assets it reads from RetroArch's system folder | `out/cores/ppsspp_libretro.so`, `out/cores/ppsspp-assets.tar.gz` |
-| `boot/` | Lumen's own USB boot payload: the signed `LDIAG.BIN` that Sony's `usb_watch` runs from the stick (mounts it, stops Sony's UI, splash, runs the frontend's `boot.sh`; nothing written to the eMMC). Built unsigned here (`build-payload.sh --pack-only`); signed by the frontend's release from a private input (`.github/actions/boot-payload`), verified with the console's own gpg/busybox under ARMv7 emulation | `out/boot/payload.tar.gz` (unsigned) |
+| `boot/` | LPSX's own USB boot payload: the signed `LDIAG.BIN` that Sony's `usb_watch` runs from the stick (mounts it, stops Sony's UI, splash, runs the frontend's `boot.sh`; nothing written to the eMMC). Built unsigned here (`build-payload.sh --pack-only`); signed by the frontend's release from a private input (`.github/actions/boot-payload`), verified with the console's own gpg/busybox under ARMv7 emulation | `out/boot/payload.tar.gz` (unsigned) |
 | `kernel/` | `overlay.ko` and `xpad.ko` for Sony's stock kernel (Linux 4.4.22, built from Sony's GPL source + Sony's defconfig with GCC 6.3), so a never-modded console runs the PSC compositor without a kernel flash; checked against the stock image (vermagic, symbols, provenance) | `out/kernel/modules/*.ko` |
-| `kernel/otg/` | the rear micro-USB port as a USB host: `psc-otg.ko` (loaded from RAM on the stock kernel: Bluetooth adapters, hubs and sticks on a powered OTG adapter there) and Lumen's rear-boot kernel for BOOTIMG1 (Sony's kernel and config plus the built-in `psc_boot_host`, so the console boots a stick on that port; packed into Sony's own FIT image) | `out/kernel-otg/psc-otg.ko`, `out/kernel-otg/BOOTIMG1-lumen-otg.img` |
+| `kernel/otg/` | the rear micro-USB port as a USB host: `psc-otg.ko` (loaded from RAM on the stock kernel: Bluetooth adapters, hubs and sticks on a powered OTG adapter there) and LPSX's rear-boot kernel for BOOTIMG1 (Sony's kernel and config plus the built-in `psc_boot_host`, so the console boots a stick on that port; packed into Sony's own FIT image) | `out/kernel-otg/psc-otg.ko`, `out/kernel-otg/BOOTIMG1-lpsx-otg.img` |
 
 ## Use
 
@@ -86,47 +86,47 @@ so switch to it first) and the session comes from libseat:
 chvt 1
 export XDG_RUNTIME_DIR=/run/user/0 LIBSEAT_BACKEND=builtin
 mkdir -p "$XDG_RUNTIME_DIR" && chmod 0700 "$XDG_RUNTIME_DIR"
-weston --backend=drm --shell=desktop --idle-time=0 --socket=wayland-0 --config=/tmp/lumen-weston.ini
+weston --backend=drm --shell=desktop --idle-time=0 --socket=wayland-0 --config=/tmp/lpsx-weston.ini
 ```
 
 `weston.ini` for the EDID-less HDMI: `[output] force-on=true` and `mode=<full
 modeline>` (720p or 1080p), `[core] pageflip-timeout=1500`. `WESTON_FORCE_RENDERER=1`
 composes everything with GL (no client buffer on a KMS plane), a debugging switch.
 
-Tested on the console (2026-11-14): atomic KMS at 1920x1080, Lumen at ~59 fps, RetroArch
+Tested on the console (2026-11-14): atomic KMS at 1920x1080, LPSX at ~59 fps, RetroArch
 1.22 + PCSX-ReARMed starting and exiting back to the frontend, with this libdrm and the
 gbm shim loaded by the PowerVR driver.
 
-## Menu: Ozone's "Lumen PSX" theme
+## Menu: Ozone's "LPSX" theme
 
 RetroArch is built with all its menu drivers. `retroarch/patches/0005` adds a colour theme
-to Ozone, **Lumen PSX** (`ozone_menu_color_theme = "14"`), so a frontend can give the
-in-game menu the [Lumen design](https://github.com/vcalderondev/lumen-design) look: flat
+to Ozone, **LPSX** (`ozone_menu_color_theme = "14"`), so a frontend can give the
+in-game menu the [LPSX design](https://github.com/vcalderondev/lpsx-design) look: flat
 navy-black (`#040608`, 90 % over a running game), white text, a white focus ring around a
 quiet white fill instead of a coloured row, hairline separators, no gradients and no
-pulsing cursor, and Lumen's on/off switch (a pill track in the accent and a light knob)
+pulsing cursor, and LPSX's on/off switch (a pill track in the accent and a light knob)
 instead of the ON / OFF labels. With the theme, the quick menu of a running game also
-shows the game's cover in Ozone's thumbnail bar: the image named by the `LUMEN_RA_COVER`
+shows the game's cover in Ozone's thumbnail bar: the image named by the `LPSX_RA_COVER`
 environment variable (the frontend sets it, from its own cover layouts), in its own shape,
 drawn by the state-thumbnail viewer and without its fullscreen view; with state screenshots
 on (`savestate_thumbnail_enable`, off by default on ARM) the Save state and Load state rows
 still show the state's screenshot, and without a cover there is no bar. RetroArch's thumbnail folders are not involved. The patch
 only adds the theme (and what it draws); the other themes and drivers are untouched.
 
-Why Ozone and not a menu driver of our own: Ozone already lays out what Lumen's settings
+Why Ozone and not a menu driver of our own: Ozone already lays out what LPSX's settings
 look like (a rail on the left, rows with a description under each, hints at the foot),
 draws with a few textured quads per row on the GLES 2 path of the `gl` driver, and is only
 drawn while the menu is open (the game is paused under it), so its GPU cost on the GE8300
 does not compete with a game; its RAM is its font atlases and a handful of small textures.
 A new driver would mean thousands of lines against RetroArch's menu driver interface,
 which changes between releases; RGUI (a bitmap font on a low-resolution framebuffer)
-cannot carry Lumen's type or shapes. The patch touches one theme table, one setting label
+cannot carry LPSX's type or shapes. The patch touches one theme table, one setting label
 and the value drawing of a row, so it moves with a RetroArch upgrade at little cost.
 
 The theme's art and fonts are the frontend's (`assets_directory`): Ozone reads
 `ozone/regular.ttf`, `ozone/bold.ttf`, `ozone/png/cursor_border.png` and
-`ozone/png/lumen/{cursor_noborder,cursor_static,switch,switch_knob,check}.png`, and the
-button icons of its hints from `xmb/monochrome/png/input_*.png`; Lumen PSX ships them
+`ozone/png/lpsx/{cursor_noborder,cursor_static,switch,switch_knob,check}.png`, and the
+button icons of its hints from `xmb/monochrome/png/input_*.png`; LPSX ships them
 (its `scripts/ra-assets.sh`). With `menu_ignore_missing_assets = "true"` Ozone draws
 without the rest of the stock icon set (rows without an icon start at the icon's place);
 the theme's own art is required, since Ozone draws its cursor from it.
@@ -145,7 +145,7 @@ console (`psc-check`), but they only *run* inside RetroArch with a GL context.
   class of the ODROID Go Advance (same CPU, GLES 3.2 GPU, 1 GB), on which Mupen64Plus-Next
   runs much of the N64 library at or near full speed, while Flycast's 32-bit ARM dynarec is
   barely maintained (upstream targets arm64), Dreamcast needs a BIOS and its games are
-  far heavier on CPU, GPU and the 1 GB of RAM. Lumen already declares N64
+  far heavier on CPU, GPU and the 1 GB of RAM. LPSX already declares N64
   (`systems/n64.ini` -> `mupen64plus_next_libretro.so`). Upstream has no PSC make target:
   `platform=unix ARCH=arm WITH_DYNAREC=arm HAVE_NEON=1 FORCE_GLES3=1` with Cortex-A35 / NEON
   in ARM mode (`TUNE=psc-arm` in `cores/cores.list`). Angrylion and ParaLLEl-RDP (CPU /
@@ -159,10 +159,10 @@ console (`psc-check`), but they only *run* inside RetroArch with a GL context.
   heavy 3D titles will not keep 60 fps on this CPU.
   PPSSPP needs its assets (fonts, `ppge_atlas.zim`, `compat.ini`, shaders...) in
   `<system_directory>/PPSSPP/`: unpack `ppsspp-assets.tar.gz` (it holds `PPSSPP/`) into
-  RetroArch's system folder (Lumen: `/media/lumen/retroarch/system/`). A PSP BIOS is
+  RetroArch's system folder (LPSX: `/media/lpsx/retroarch/system/`). A PSP BIOS is
   not needed.
 
-RetroArch configuration they need (Lumen's `retroarch.cfg` already has it):
+RetroArch configuration they need (LPSX's `retroarch.cfg` already has it):
 
 ```ini
 video_driver = "gl"                 # the only driver of this build with hw render (no Vulkan, no glcore)
@@ -179,7 +179,7 @@ Core options worth knowing (per-core `.opt`, `<rgui_config_directory>/<core name
 | | `mupen64plus-cpucore` | `dynamic_recompiler` | `cached_interpreter` if a game misbehaves |
 | | `mupen64plus-43screensize` | `640x480` | `320x240` for speed, `960x720` to try |
 | | `mupen64plus-EnableFBEmulation` | `True` | `False` is faster, breaks some effects |
-| PPSSPP | `ppsspp_internal_resolution` | `480x272` | `960x544` (2x) is Lumen's Enhanced preset |
+| PPSSPP | `ppsspp_internal_resolution` | `480x272` | `960x544` (2x) is LPSX's Enhanced preset |
 | | `ppsspp_cpu_core` | `JIT` | |
 | | `ppsspp_frameskip` / `ppsspp_auto_frameskip` | `disabled` / `disabled` | for heavy 3D games |
 
@@ -194,9 +194,9 @@ downloads; put yours there before `toolchain/psc build`.
 
 Nothing is written to the console's internal memory: the new graphics stack is unpacked
 to RAM at every boot and mounted over `/usr` (overlayfs), and RetroArch and the cores run
-from the USB stick. Lumen PSX installs these packages.
+from the USB stick. LPSX installs these packages.
 
-| Component | Stock console (Sony) | With Project Eris | Lumen PSX | How |
+| Component | Stock console (Sony) | With Project Eris | LPSX | How |
 |---|---|---|---|---|
 | Wayland (`libwayland-client`, `-server`, `-cursor`) | 1.12 | 1.12 | **1.26.0** | overlay on `/usr` (RAM) |
 | wayland-protocols | — | — | **1.45** (1.46 for Weston 16) | build only |
@@ -204,10 +204,10 @@ from the USB stick. Lumen PSX installs these packages.
 | libdrm | 2.4.6x | 2.4.6x | **2.4.124** (with Weston 16 only) | overlay on `/usr` (RAM) |
 | libseat | — | — | **0.9.1** (with Weston 16 only) | overlay on `/usr` (RAM) |
 | libdisplay-info | — | — | **0.2.0** (static, in Weston 16) | overlay on `/usr` (RAM) |
-| RetroArch | — (Sony's own `pcsx`) | 1.8.8 | **1.22.2** | USB (`lumen/retroarch`) |
-| PCSX-ReARMed | — | PSC fork (2019) | **upstream** `libretro/pcsx_rearmed` (2026-11) | USB (`lumen/cores`) |
+| RetroArch | — (Sony's own `pcsx`) | 1.8.8 | **1.22.2** | USB (`lpsx/retroarch`) |
+| PCSX-ReARMed | — | PSC fork (2019) | **upstream** `libretro/pcsx_rearmed` (2026-11) | USB (`lpsx/cores`) |
 | Joypad profiles | — | RetroArch 1.8.8 set | **v1.22.0** | USB |
-| Boot hook (`LDIAG.BIN`) | — | Eris' loader (installs to the eMMC unless `USB_ONLY=1`) | **Lumen's payload** (RAM only) | USB (`d8781dae-…/`) |
+| Boot hook (`LDIAG.BIN`) | — | Eris' loader (installs to the eMMC unless `USB_ONLY=1`) | **LPSX's payload** (RAM only) | USB (`d8781dae-…/`) |
 | overlayfs, xpad | not in the kernel | flashed Eris kernel (BOOTIMG1) | **modules from RAM** on the stock kernel; built in on Eris' | USB (in the payload) |
 
 Kept from the console, unchanged: Linux 4.4.22, glibc 2.24, the PowerVR GE8300 driver
@@ -228,7 +228,7 @@ the next one takes every component with the same key from it, with its check rep
 each file verified against that release's `SHA256SUMS` (`scripts/reuse-release.sh`). The
 release notes list what was taken. Run the workflow by hand with `rebuild_all` to build
 everything.
-Lumen PSX uses `.github/actions/toolchain` and the release assets.
+LPSX uses `.github/actions/toolchain` and the release assets.
 
 psc-platform is free software under the GNU GPL v3.0 or later (`LICENSE`); the upstream
 components keep their own licenses (Wayland/Weston: MIT, RetroArch, PCSX-ReARMed,

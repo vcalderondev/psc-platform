@@ -14,7 +14,7 @@
 # controller database, xdg-shell on Weston 16, and ten years of fixes.
 # Configured for the console: Wayland + EGL/GLES (no X11, no desktop GL, no Vulkan or SDL
 # GPU, the driver has no Vulkan), ALSA, udev, evdev. Every system library is loaded at
-# run time (dlopen), so SDL itself only needs glibc; KMSDRM is off (Lumen runs on Weston,
+# run time (dlopen), so SDL itself only needs glibc; KMSDRM is off (LPSX runs on Weston,
 # and the console's Mesa 17 libgbm lacks calls SDL's KMSDRM makes).
 # Gate: psc-check of both libraries and of the console's SDL2 users against the console
 # with the PSC compositor overlay and this package on /usr, plus every library SDL3
@@ -93,7 +93,7 @@ tar xzf "$PW" -C "$COMBO/usr" ./lib 2>/dev/null || tar xzf "$PW" -C "$COMBO/usr"
 cp -a "$STAGE/usr/lib/." "$COMBO/usr/lib/"
 CHECK="$STAGE/usr/lib/libSDL3.so.0 $STAGE/usr/lib/libSDL2-2.0.so.0"
 for f in libSDL2_image-2.0.so.0 libSDL2_ttf-2.0.so.0 libSDL2_mixer-2.0.so.0; do CHECK="$CHECK /device/usr/lib/$f"; done
-[ -f /work/lumen/out/lumen ] && CHECK="$CHECK /work/lumen/out/lumen"
+[ -f /work/lpsx/out/lpsx ] && CHECK="$CHECK /work/lpsx/out/lpsx"
 psc-check --device-root "$COMBO" $CHECK > "$OUT/psc-check.txt" 2>&1 || { cat "$OUT/psc-check.txt"; echo "psc-check failed"; exit 1; }
 # what SDL3 opens with dlopen (no NEEDED entry, so psc-check cannot see it). SDL3 also
 # names optional libraries it only tries (GTK / appindicator for a tray, desktop GL,

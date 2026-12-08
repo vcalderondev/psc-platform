@@ -1,6 +1,6 @@
 #!/bin/sh
 # GET_STATUS must be answered while a game runs, also for a core without an .info file.
-# lumen-buttons' watchdog (lumen: src/buttons.c) asks it every 2 s and kills a RetroArch
+# lpsx-buttons' watchdog (lpsx: src/buttons.c) asks it every 2 s and kills a RetroArch
 # that stops answering; RetroArch 1.22.2 itself crashed on the question (patches/0004).
 #
 #   toolchain/psc sh psc-platform/retroarch/test/get-status.sh <retroarch> <psc-weston-16.tar.gz>
@@ -9,7 +9,7 @@
 # loader and libraries (/device, plus the compositor overlay as on the console) under the host's
 # ARM emulation (binfmt/qemu-user: Docker Desktop has it, on Linux install qemu-user-static
 # or docker/setup-qemu-action). No display, no sound: the null drivers.
-# Layout as Lumen's: libretro_directory = the folder of the core, network commands on.
+# Layout as LPSX's: libretro_directory = the folder of the core, network commands on.
 #   case 1  no .info next to the core -> "GET_STATUS PLAYING <library_name>,<content>,crc32=..."
 #   case 2  an .info with systemid    -> "GET_STATUS PLAYING <systemid>,<content>,crc32=..."
 # Exit: 0 pass, 1 fail, 77 ARM binaries do not run here (nothing was tested).

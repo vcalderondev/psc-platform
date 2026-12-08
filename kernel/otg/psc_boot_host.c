@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * psc_boot_host: Lumen's kernel only. Makes the PlayStation Classic's rear micro-USB port
- * (USB0, MUSB) a USB host at boot, so a Lumen stick on a powered OTG adapter there is found
+ * psc_boot_host: LPSX's kernel only. Makes the PlayStation Classic's rear micro-USB port
+ * (USB0, MUSB) a USB host at boot, so a LPSX stick on a powered OTG adapter there is found
  * by Sony's usb_watch (it polls blkid for a SONY-labelled sda1/sdb1 every 2 s, on any port).
  *
  * Copied into drivers/misc/mediatek/usb20/mt8167/ by build-otg-kernel.sh and built in; the

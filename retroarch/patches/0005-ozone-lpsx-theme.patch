@@ -1,19 +1,19 @@
-Ozone: the "Lumen PSX" colour theme
+Ozone: the "LPSX" colour theme
 
-The menu of the Lumen PSX frontend (lumen-design tokens) as an Ozone colour theme,
-OZONE_COLOR_THEME_LUMEN (ozone_menu_color_theme = 14, label "Lumen PSX"):
+The menu of the LPSX frontend (lpsx-design tokens) as an Ozone colour theme,
+OZONE_COLOR_THEME_LPSX (ozone_menu_color_theme = 14, label "LPSX"):
 - flat navy-black #040608 (menu_framebuffer_opacity over a running game), no sidebar slab
   or gradients, white text, dim #9EA1B3 descriptions and rail, hairline separators;
-- selection: a white focus ring around a quiet white fill (its art, named "lumen", is the
-  frontend's: <assets>/ozone/png/lumen/ and ozone/png/cursor_border.png), the selected
+- selection: a white focus ring around a quiet white fill (its art, named "lpsx", is the
+  frontend's: <assets>/ozone/png/lpsx/ and ozone/png/cursor_border.png), the selected
   text keeps its colour, the cursor never pulses;
 - no lines around a row's label (a row is its label and its description);
-- on / off values: Lumen's switch (a 46x26 pill track, accent #5C99FF when on, white 18 %
+- on / off values: LPSX's switch (a 46x26 pill track, accent #5C99FF when on, white 18 %
   when off, a 20 px light knob; switch.png and switch_knob.png) instead of ON / OFF;
-- scale: the output's height / 720 (x menu_scale_factor), as Lumen lays out at 1280x720,
+- scale: the output's height / 720 (x menu_scale_factor), as LPSX lays out at 1280x720,
   instead of RetroArch's DPI guess (the console's HDMI has no EDID).
 - the running game's cover in the quick menu's thumbnail bar: the image named by the
-  LUMEN_RA_COVER environment variable (the frontend's run.sh sets it from its own cover
+  LPSX_RA_COVER environment variable (the frontend's run.sh sets it from its own cover
   layouts), in its own shape, through the state-thumbnail viewer; with state screenshots on
   (savestate_thumbnail_enable) a Save / Load state entry still shows the state's screenshot,
   and no cover (unset, missing file) means no bar. The cover has no
@@ -30,8 +30,8 @@ index d63ccc8..968e0a1 100644
     "Selenium"
     )
 +MSG_HASH(
-+   MENU_ENUM_LABEL_VALUE_OZONE_COLOR_THEME_LUMEN,
-+   "Lumen PSX"
++   MENU_ENUM_LABEL_VALUE_OZONE_COLOR_THEME_LPSX,
++   "LPSX"
 +   )
  
  
@@ -44,7 +44,7 @@ index 2c26c12..42b3168 100644
     char thumbnails_right_status_prev;
  
     bool show_thumbnail_bar;
-+   bool lumen_cover;          /* savestate_thumbnail_file_path is the game's cover */
++   bool lpsx_cover;          /* savestate_thumbnail_file_path is the game's cover */
     bool show_playlist_tabs;
     bool sidebar_collapsed;
     bool font_unicode;
@@ -52,26 +52,26 @@ index 2c26c12..42b3168 100644
     NULL,                                            /* name */
  };
  
-+/* Lumen PSX (lumen-design tokens): the menu of the PlayStation Classic frontend Lumen.
++/* LPSX (lpsx-design tokens): the menu of the PlayStation Classic frontend LPSX.
 + * Flat navy-black, white text, selection shown by a white ring around a quiet white
-+ * fill (the cursor slices in <assets>/ozone/png/lumen/), no accent on the selected text,
++ * fill (the cursor slices in <assets>/ozone/png/lpsx/), no accent on the selected text,
 + * hairlines instead of borders. Opaque colours are the tokens already blended over
 + * bg.base (#040608), because Ozone overwrites the alpha of most of them while it fades. */
-+static float ozone_background_libretro_running_lumen[16] =
++static float ozone_background_libretro_running_lpsx[16] =
 +   COLOR_HEX_TO_FLOAT(0x040608, 0.90f);                  /* bg.base; alpha = menu_framebuffer_opacity */
-+static float ozone_sidebar_background_lumen[16] =
++static float ozone_sidebar_background_lpsx[16] =
 +   COLOR_HEX_TO_FLOAT(0x040608, 0.0f);                   /* no slab: the rail sits on the page */
-+static float ozone_sidebar_gradient_top_lumen[16] =
++static float ozone_sidebar_gradient_top_lpsx[16] =
 +   COLOR_HEX_TO_FLOAT(0x040608, 0.0f);
-+static float ozone_sidebar_gradient_bottom_lumen[16] =
++static float ozone_sidebar_gradient_bottom_lpsx[16] =
 +   COLOR_HEX_TO_FLOAT(0x040608, 0.0f);
 +/* the focus ring is white everywhere and never pulses (calm motion) */
-+static float ozone_border_0_lumen[16] = COLOR_HEX_TO_FLOAT(0xFFFFFF, 1.00f);
-+static float ozone_border_1_lumen[16] = COLOR_HEX_TO_FLOAT(0xFFFFFF, 1.00f);
++static float ozone_border_0_lpsx[16] = COLOR_HEX_TO_FLOAT(0xFFFFFF, 1.00f);
++static float ozone_border_1_lpsx[16] = COLOR_HEX_TO_FLOAT(0xFFFFFF, 1.00f);
 +
-+static ozone_theme_t ozone_theme_lumen = {
++static ozone_theme_t ozone_theme_lpsx = {
 +   COLOR_HEX_TO_FLOAT(0x040608, 1.00f),                  /* background: bg.base */
-+   ozone_background_libretro_running_lumen,              /* background_libretro_running */
++   ozone_background_libretro_running_lpsx,              /* background_libretro_running */
 +
 +   COLOR_HEX_TO_FLOAT(0x18191C, 1.00f),                  /* header_footer_separator: hairline (white 8 %) */
 +   COLOR_HEX_TO_FLOAT(0xFAFAFC, 1.00f),                  /* text: text.primary */
@@ -89,37 +89,37 @@ index 2c26c12..42b3168 100644
 +
 +   0x203549,                                             /* screensaver_tint: tint.navy */
 +
-+   ozone_sidebar_background_lumen,                       /* sidebar_background */
-+   ozone_sidebar_gradient_top_lumen,                     /* sidebar_top_gradient */
-+   ozone_sidebar_gradient_bottom_lumen,                  /* sidebar_bottom_gradient */
++   ozone_sidebar_background_lpsx,                       /* sidebar_background */
++   ozone_sidebar_gradient_top_lpsx,                     /* sidebar_top_gradient */
++   ozone_sidebar_gradient_bottom_lpsx,                  /* sidebar_bottom_gradient */
 +
-+   ozone_border_0_lumen,                                 /* cursor_border_0 */
-+   ozone_border_1_lumen,                                 /* cursor_border_1 */
++   ozone_border_0_lpsx,                                 /* cursor_border_0 */
++   ozone_border_1_lpsx,                                 /* cursor_border_1 */
 +
 +   {0},                                                  /* textures */
 +
-+   "lumen"                                               /* name: <assets>/ozone/png/lumen/ */
++   "lpsx"                                               /* name: <assets>/ozone/png/lpsx/ */
 +};
 +
-+/* Lumen's on/off control (lumen-psx ui_switch): a 46x26 pill track, in the accent when
++/* LPSX's on/off control (lpsx ui_switch): a 46x26 pill track, in the accent when
 + * on and white 18 % when off, with a 20 px light knob 3 px inside it. The track is the
 + * theme's switch.png (a white pill), the knob switch_knob.png (a white disc). */
-+static uintptr_t ozone_lumen_switch_knob             = 0;
++static uintptr_t ozone_lpsx_switch_knob             = 0;
 +
-+/* Lumen lays out at 1280x720 and scales by the output's height (1.5 at 1080p), on a TV,
++/* LPSX lays out at 1280x720 and scales by the output's height (1.5 at 1080p), on a TV,
 + * whatever the display reports (the console's HDMI has no EDID, so RetroArch's DPI guess
 + * would fall back to a 1080p baseline and draw the 720p menu at two thirds). The user's
 + * menu_scale_factor still applies. Every other theme keeps RetroArch's DPI scale. */
 +static float ozone_get_scale_factor(gfx_display_t *p_disp, settings_t *settings,
 +      unsigned width, unsigned height)
 +{
-+   if (settings->uints.menu_ozone_color_theme == OZONE_COLOR_THEME_LUMEN && height > 0)
++   if (settings->uints.menu_ozone_color_theme == OZONE_COLOR_THEME_LPSX && height > 0)
 +      return ((float)height / 720.0f) * settings->floats.menu_scale_factor;
 +   return gfx_display_get_dpi_scale(p_disp, settings, width, height, false, false);
 +}
-+static float ozone_lumen_switch_on[16]               = COLOR_HEX_TO_FLOAT(0x5C99FF, 1.00f);
-+static float ozone_lumen_switch_off[16]              = COLOR_HEX_TO_FLOAT(0xFFFFFF, 0.18f);
-+static float ozone_lumen_switch_knob_color[16]       = COLOR_HEX_TO_FLOAT(0xFFFFFF, 1.00f);
++static float ozone_lpsx_switch_on[16]               = COLOR_HEX_TO_FLOAT(0x5C99FF, 1.00f);
++static float ozone_lpsx_switch_off[16]              = COLOR_HEX_TO_FLOAT(0xFFFFFF, 0.18f);
++static float ozone_lpsx_switch_knob_color[16]       = COLOR_HEX_TO_FLOAT(0xFFFFFF, 1.00f);
 +
  static ozone_theme_t *ozone_themes[] = {
     &ozone_theme_light,
@@ -128,7 +128,7 @@ index 2c26c12..42b3168 100644
     &ozone_theme_gray_light,
     &ozone_theme_purple_rain,
     &ozone_theme_selenium,
-+   &ozone_theme_lumen,     /* OZONE_COLOR_THEME_LUMEN: same order as the enum */
++   &ozone_theme_lpsx,     /* OZONE_COLOR_THEME_LPSX: same order as the enum */
  };
  
  /* TODO/FIXME - global variables referenced outside */
@@ -136,8 +136,8 @@ index 2c26c12..42b3168 100644
        case OZONE_COLOR_THEME_SELENIUM:
           theme = &ozone_theme_selenium;
           break;
-+      case OZONE_COLOR_THEME_LUMEN:
-+         theme = &ozone_theme_lumen;
++      case OZONE_COLOR_THEME_LPSX:
++         theme = &ozone_theme_lpsx;
 +         break;
        case OZONE_COLOR_THEME_SOLARIZED_DARK:
           theme = &ozone_theme_solarized_dark;
@@ -146,7 +146,7 @@ index 2c26c12..42b3168 100644
        for (i = 0; i < OZONE_THEME_TEXTURE_LAST; i++)
              video_driver_texture_unload(&theme->textures[i]);
     }
-+   video_driver_texture_unload(&ozone_lumen_switch_knob);
++   video_driver_texture_unload(&ozone_lpsx_switch_knob);
  }
  
  static bool ozone_reset_theme_textures(ozone_handle_t *ozone)
@@ -155,10 +155,10 @@ index 2c26c12..42b3168 100644
              result = false;
        }
 +
-+      /* Lumen: the knob of its switch (no other theme has one) */
-+      if (theme == &ozone_theme_lumen
++      /* LPSX: the knob of its switch (no other theme has one) */
++      if (theme == &ozone_theme_lpsx
 +            && !gfx_display_reset_textures_list("switch_knob.png", theme_path,
-+               &ozone_lumen_switch_knob, TEXTURE_FILTER_MIPMAP_LINEAR, NULL, NULL))
++               &ozone_lpsx_switch_knob, TEXTURE_FILTER_MIPMAP_LINEAR, NULL, NULL))
 +         result = false;
     }
  
@@ -179,7 +179,7 @@ index 2c26c12..42b3168 100644
        return;
  
     ozone->savestate_thumbnail_file_path[0] = '\0';
-+   ozone->lumen_cover                      = false;
++   ozone->lpsx_cover                      = false;
  
     /* Savestate thumbnails are only relevant
      * when viewing the running quick menu or state slots */
@@ -188,18 +188,18 @@ index 2c26c12..42b3168 100644
        }
     }
 +
-+   /* Lumen PSX: the running game's cover (LUMEN_RA_COVER, set by the frontend) in the
++   /* LPSX: the running game's cover (LPSX_RA_COVER, set by the frontend) in the
 +    * thumbnail bar of the quick menu, wherever no state thumbnail is shown */
 +   if (     string_is_empty(ozone->savestate_thumbnail_file_path)
 +         && !(ozone->flags & OZONE_FLAG_IS_STATE_SLOT)
-+         && settings->uints.menu_ozone_color_theme == OZONE_COLOR_THEME_LUMEN)
++         && settings->uints.menu_ozone_color_theme == OZONE_COLOR_THEME_LPSX)
 +   {
-+      const char *cover = getenv("LUMEN_RA_COVER");
++      const char *cover = getenv("LPSX_RA_COVER");
 +      if (!string_is_empty(cover) && path_is_valid(cover))
 +      {
 +         strlcpy(ozone->savestate_thumbnail_file_path, cover,
 +               sizeof(ozone->savestate_thumbnail_file_path));
-+         ozone->lumen_cover  = true;
++         ozone->lpsx_cover  = true;
 +         ozone->flags       |= OZONE_FLAG_WANT_THUMBNAIL_BAR;
 +      }
 +      if (     ((ozone->show_thumbnail_bar) != ((ozone->flags & OZONE_FLAG_WANT_THUMBNAIL_BAR) > 0)
@@ -215,7 +215,7 @@ index 2c26c12..42b3168 100644
  
 -   ozone->thumbnails.savestate.flags |= GFX_THUMB_FLAG_CORE_ASPECT;
 +   /* a cover keeps its own shape */
-+   if (ozone->lumen_cover)
++   if (ozone->lpsx_cover)
 +      ozone->thumbnails.savestate.flags &= ~GFX_THUMB_FLAG_CORE_ASPECT;
 +   else
 +      ozone->thumbnails.savestate.flags |= GFX_THUMB_FLAG_CORE_ASPECT;
@@ -226,11 +226,11 @@ index 2c26c12..42b3168 100644
              1.0f,
              false);
     }
-+   else if (   ozone->theme == &ozone_theme_lumen
++   else if (   ozone->theme == &ozone_theme_lpsx
 +            && ozone->theme->textures[OZONE_THEME_TEXTURE_SWITCH]
-+            && ozone_lumen_switch_knob)
++            && ozone_lpsx_switch_knob)
 +   {
-+      /* Lumen's switch instead of an ON / OFF label, right-aligned on x and centred on
++      /* LPSX's switch instead of an ON / OFF label, right-aligned on x and centred on
 +       * the label's line (y is its baseline) */
 +      float a      = (float)alpha_uint32 / 255.0f;
 +      float tw     = 46.0f * scale_factor;
@@ -239,18 +239,18 @@ index 2c26c12..42b3168 100644
 +      float inset  = 3.0f  * scale_factor;
 +      float tx     = (float)x - tw;
 +      float ty     = (float)y - 7.0f * scale_factor - th * 0.5f;
-+      float *track = switch_is_on ? ozone_lumen_switch_on : ozone_lumen_switch_off;
++      float *track = switch_is_on ? ozone_lpsx_switch_on : ozone_lpsx_switch_off;
 +      gfx_display_set_alpha(track, switch_is_on ? a : 0.18f * a);
-+      gfx_display_set_alpha(ozone_lumen_switch_knob_color, a);
++      gfx_display_set_alpha(ozone_lpsx_switch_knob_color, a);
 +      if (dispctx && dispctx->blend_begin)
 +         dispctx->blend_begin(userdata);
 +      ozone_draw_icon(p_disp, userdata, video_width, video_height,
 +            (unsigned)tw, (unsigned)th, ozone->theme->textures[OZONE_THEME_TEXTURE_SWITCH],
 +            tx, ty, video_width, video_height, 0.0f, 1.0f, track, mymat);
 +      ozone_draw_icon(p_disp, userdata, video_width, video_height,
-+            (unsigned)kd, (unsigned)kd, ozone_lumen_switch_knob,
++            (unsigned)kd, (unsigned)kd, ozone_lpsx_switch_knob,
 +            switch_is_on ? tx + tw - kd - inset : tx + inset, ty + inset,
-+            video_width, video_height, 0.0f, 1.0f, ozone_lumen_switch_knob_color, mymat);
++            video_width, video_height, 0.0f, 1.0f, ozone_lpsx_switch_knob_color, mymat);
 +      if (dispctx && dispctx->blend_end)
 +         dispctx->blend_end(userdata);
 +   }
@@ -261,8 +261,8 @@ index 2c26c12..42b3168 100644
        gfx_display_set_alpha(ozone->theme_dynamic.entries_border, alpha);
        gfx_display_set_alpha(ozone->theme_dynamic.entries_checkmark, alpha);
  
-+      /* Lumen: a row is its label and its description, with no lines around the label */
-+      if (ozone->theme == &ozone_theme_lumen)
++      /* LPSX: a row is its label and its description, with no lines around the label */
++      if (ozone->theme == &ozone_theme_lpsx)
 +         goto border_iterate;
 +
        /* Borders */
@@ -272,8 +272,8 @@ index 2c26c12..42b3168 100644
           && ozone->thumbnails.savestate.status == GFX_THUMBNAIL_STATUS_AVAILABLE)
        ret = true;
  
-+   /* Lumen PSX: the game's cover has no fullscreen view */
-+   if (ozone->lumen_cover)
++   /* LPSX: the game's cover has no fullscreen view */
++   if (ozone->lpsx_cover)
 +      ret = false;
 +
     return ret;
@@ -284,7 +284,7 @@ index 2c26c12..42b3168 100644
           if (     (!(ozone->flags2 & OZONE_FLAG2_SHOW_FULLSCREEN_THUMBNAILS))
                 && (  (ozone->flags & OZONE_FLAG_IS_STATE_SLOT)
 -                  || ((ozone->flags2 & OZONE_FLAG2_IS_QUICK_MENU) && !string_is_empty(ozone->savestate_thumbnail_file_path))))
-+                  || ((ozone->flags2 & OZONE_FLAG2_IS_QUICK_MENU) && !string_is_empty(ozone->savestate_thumbnail_file_path) && !ozone->lumen_cover)))
++                  || ((ozone->flags2 & OZONE_FLAG2_IS_QUICK_MENU) && !string_is_empty(ozone->savestate_thumbnail_file_path) && !ozone->lpsx_cover)))
           {
              ozone->flags2 |= OZONE_FLAG2_WANT_FULLSCREEN_THUMBNAILS;
              ozone_show_fullscreen_thumbnails(ozone);
@@ -318,7 +318,7 @@ index 27704d0..c5992cc 100644
     OZONE_COLOR_THEME_GRAY_LIGHT,
     OZONE_COLOR_THEME_PURPLE_RAIN,
     OZONE_COLOR_THEME_SELENIUM,
-+   OZONE_COLOR_THEME_LUMEN,
++   OZONE_COLOR_THEME_LPSX,
     OZONE_COLOR_THEME_LAST
  };
  
@@ -330,10 +330,10 @@ index 6371398..3aea225 100644
              return strlcpy(s,
                    msg_hash_to_str(
                       MENU_ENUM_LABEL_VALUE_OZONE_COLOR_THEME_SELENIUM), len);
-+         case OZONE_COLOR_THEME_LUMEN:
++         case OZONE_COLOR_THEME_LPSX:
 +            return strlcpy(s,
 +                  msg_hash_to_str(
-+                     MENU_ENUM_LABEL_VALUE_OZONE_COLOR_THEME_LUMEN), len);
++                     MENU_ENUM_LABEL_VALUE_OZONE_COLOR_THEME_LPSX), len);
           case OZONE_COLOR_THEME_SOLARIZED_DARK:
              return strlcpy(s,
                    msg_hash_to_str(
@@ -345,7 +345,7 @@ index 25a1423..7f62dbc 100644
     MENU_ENUM_LABEL_VALUE_OZONE_COLOR_THEME_GRAY_LIGHT,
     MENU_ENUM_LABEL_VALUE_OZONE_COLOR_THEME_PURPLE_RAIN,
     MENU_ENUM_LABEL_VALUE_OZONE_COLOR_THEME_SELENIUM,
-+   MENU_ENUM_LABEL_VALUE_OZONE_COLOR_THEME_LUMEN,
++   MENU_ENUM_LABEL_VALUE_OZONE_COLOR_THEME_LPSX,
  
     MENU_ENUM_LABEL_VALUE_OZONE_HEADER_SEPARATOR_NONE,
     MENU_ENUM_LABEL_VALUE_OZONE_HEADER_SEPARATOR_NORMAL,

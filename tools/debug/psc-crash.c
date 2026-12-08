@@ -1,6 +1,6 @@
 /* psc-crash: LD_PRELOAD crash reporter for the PlayStation Classic.
  *
- *   LD_PRELOAD=/media/lumen/debug/psc-crash.so PSC_CRASH_LOG=/media/lumen/logs/crash.log prog
+ *   LD_PRELOAD=/media/lpsx/debug/psc-crash.so PSC_CRASH_LOG=/media/lpsx/logs/crash.log prog
  *
  * On SIGSEGV / SIGBUS / SIGILL / SIGFPE / SIGABRT it appends to PSC_CRASH_LOG (default
  * /tmp/psc-crash.log): the signal, fault address, the ARM registers, a scan of the stack

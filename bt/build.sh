@@ -19,7 +19,7 @@
 #   lib/psc-bt/main.conf                         passed with -f (/etc is read-only)
 #   share/dbus-1/system.d/bluetooth.conf         D-Bus policies (the console's system.conf
 #   share/dbus-1/system.d/org.bluealsa.conf          includes this directory; reload the bus)
-# Pairing keys live in /run/lumen-bt/lib/bluetooth (compile-time STORAGEDIR, tmpfs): a
+# Pairing keys live in /run/lpsx-bt/lib/bluetooth (compile-time STORAGEDIR, tmpfs): a
 # frontend restores and saves them on the stick (their file names hold ':', which FAT
 # and exFAT refuse, so as an archive).
 #
@@ -110,11 +110,11 @@ step readline-sysroot make install-static install-headers DESTDIR="$SYSROOT"
 # -lreadline must find this archive, not the console's libreadline.so.5 (devlink, searched first)
 rm -f /opt/psc/devlink/libreadline.so /opt/psc/devlink/libhistory.so
 
-# ---- BlueZ: bluetoothd + bluetoothctl (its built-in agent pairs controllers; Lumen runs it);
+# ---- BlueZ: bluetoothd + bluetoothctl (its built-in agent pairs controllers; LPSX runs it);
 # A2DP / AVRCP for audio devices, and libbluetooth (bluez-alsa links it)
 unpack bluez-$BLUEZ.tar.xz bluez; cd "$B/bluez"
 for p in "$HERE"/patches/*.patch; do [ -f "$p" ] && { echo "patch $(basename "$p")"; patch -p1 < "$p"; }; done
-step bluez-configure ./configure --host=$H --prefix=/usr --sysconfdir=/etc --localstatedir=/run/lumen-bt \
+step bluez-configure ./configure --host=$H --prefix=/usr --sysconfdir=/etc --localstatedir=/run/lpsx-bt \
    --libexecdir=/usr/libexec --with-dbusconfdir=/usr/share --disable-systemd --disable-cups --disable-obex \
    --disable-mesh --disable-manpages --enable-client --disable-monitor --disable-udev --disable-tools \
    --disable-hid2hci --disable-midi --enable-a2dp --enable-avrcp --disable-bap --disable-bass \
@@ -167,7 +167,7 @@ grep -E "^ *(HID|HOG|A2DP|Input)" "$B/bluez-configure.log" > "$OUT/bluez-config.
 # ---- configuration (read with -f; /etc is read-only)
 mkdir -p "$STAGE/usr/lib/psc-bt"
 cat > "$STAGE/usr/lib/psc-bt/main.conf" <<'CONF'
-# bluetoothd configuration for the PlayStation Classic (Lumen): game controllers first
+# bluetoothd configuration for the PlayStation Classic (LPSX): game controllers first
 [General]
 Name = PlayStation Classic
 Class = 0x000108

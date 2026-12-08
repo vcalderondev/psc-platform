@@ -1,6 +1,6 @@
 #!/bin/sh
-# Lumen's kernel for BOOTIMG1: Sony's stock 4.4.22 kernel plus otg/psc_boot_host.c, which makes
-# the rear micro-USB port (USB0) a USB host at boot, so the console boots a Lumen stick from a
+# LPSX's kernel for BOOTIMG1: Sony's stock 4.4.22 kernel plus otg/psc_boot_host.c, which makes
+# the rear micro-USB port (USB0) a USB host at boot, so the console boots a LPSX stick from a
 # powered OTG adapter there (Sony's usb_watch finds a SONY-labelled sda1/sdb1 on any port).
 #
 #   sh psc-platform/kernel/build-otg-kernel.sh    (after build-modules.sh: same image + source)
@@ -9,9 +9,9 @@
 # Same pinned source, toolchain and flags as build-modules.sh, Sony's defconfig unchanged: the
 # only change to the tree is one built-in file in drivers/misc/mediatek/usb20/mt8167/. The
 # kernel answers `uname -v` exactly like the stock one ("#1 SMP PREEMPT Sun Sep 9 15:21:14 UTC
-# 2018", KBUILD_BUILD_TIMESTAMP/VERSION), so Lumen keeps loading its stock-kernel modules
+# 2018", KBUILD_BUILD_TIMESTAMP/VERSION), so LPSX keeps loading its stock-kernel modules
 # (they need the same ABI: same config, same exports, checked below). /proc/version tells it
-# apart (built by lumen@psc-platform), and so does BOOTIMG1's md5.
+# apart (built by lpsx@psc-platform), and so does BOOTIMG1's md5.
 #
 # Packing: Sony's own FIT image (BOOTIMG2, the stock kernel partition) with only the kernel
 # data, its sha256 and the timestamp replaced (otg/fit-replace-kernel.py): same device tree,
@@ -25,9 +25,9 @@
 #   - the lz4 data decompresses back to the built Image; FIT hashes match the data; the
 #     device tree is byte for byte Sony's
 #   - the md5 is PATCH_MD5, the build checked on a console (the image is reproducible)
-# Output: out/kernel-otg/{BOOTIMG1-lumen-otg.img,.md5,check.txt,build-kernel.log}
+# Output: out/kernel-otg/{BOOTIMG1-lpsx-otg.img,.md5,check.txt,build-kernel.log}
 #
-# Writing it to the console is a separate step (lumen's kernel.sh, with a verified backup of
+# Writing it to the console is a separate step (lpsx's kernel.sh, with a verified backup of
 # BOOTIMG1 first). BOOTIMG2 keeps Sony's kernel for recovery.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -39,7 +39,7 @@ IMAGE=psc-kernel-build:stretch
 JOBS="${JOBS:-4}"
 UNAME_V_DATE="Sun Sep 9 15:21:14 UTC 2018"
 # The image is reproducible: the FIT timestamp is pinned (that of the build checked on a
-# console), so the same source gives the same bytes, and Lumen's kernel.sh pins this md5.
+# console), so the same source gives the same bytes, and LPSX's kernel.sh pins this md5.
 # A change to the kernel changes it: rebuild, check on a console, then update both.
 FIT_TIMESTAMP="${FIT_TIMESTAMP:-1796414827}"
 PATCH_MD5="${PATCH_MD5:-421d4908595c21577e3d4a6e3ca4f357}"
@@ -60,7 +60,7 @@ docker run --rm --network none -v "$TGZ":/src.tgz:ro -v "$OUT":/out -v "$HERE/ot
   cp /otg/psc_boot_host.c $D/
   echo "obj-\$(CONFIG_USB_MTK_HDRC) += psc_boot_host.o" >> $D/Makefile
   M="make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- HOSTCFLAGS=-fcommon O=/o KCFLAGS=-fno-PIE KAFLAGS=-fno-PIE"
-  export KBUILD_BUILD_TIMESTAMP="$UNAME_V_DATE" KBUILD_BUILD_VERSION=1 KBUILD_BUILD_USER=lumen KBUILD_BUILD_HOST=psc-platform
+  export KBUILD_BUILD_TIMESTAMP="$UNAME_V_DATE" KBUILD_BUILD_VERSION=1 KBUILD_BUILD_USER=lpsx KBUILD_BUILD_HOST=psc-platform
   $M aiv8167_rockman_emmc_defconfig > /out/build-kernel.log 2>&1
   cp /o/.config /out/config.otg
   $M -j"$JOBS" Image >> /out/build-kernel.log 2>&1 || { tail -60 /out/build-kernel.log; exit 1; }
@@ -87,7 +87,7 @@ fail=0
 lz4 -l -9 -f /out/Image.otg /out/kernel.lz4 >/dev/null 2>&1
 python3 -c "import os,struct,sys; open(sys.argv[2],chr(97)+chr(98)).write(struct.pack(chr(60)+chr(73), os.path.getsize(sys.argv[1])))" /out/Image.otg /out/kernel.lz4
 # the timestamp field of the FIT: pinned, see FIT_TIMESTAMP
-python3 /otg/fit-replace-kernel.py boot.img /out/kernel.lz4 /out/BOOTIMG1-lumen-otg.img "$FIT_TIMESTAMP"
+python3 /otg/fit-replace-kernel.py boot.img /out/kernel.lz4 /out/BOOTIMG1-lpsx-otg.img "$FIT_TIMESTAMP"
 # config: Sony defconfig as is
 diff /stockbuild/config.stock /out/config.otg >/dev/null && echo "ok   config is Sony defconfig, unchanged" || { echo "FAIL config differs"; fail=1; }
 # exports: same set as the stock-config build, none missing in the stock Image
@@ -105,8 +105,8 @@ grep -aq "#1 SMP PREEMPT $UNAME_V_DATE" /out/Image.otg && echo "ok   uname -v: #
 strings /out/Image.otg | grep -m1 "^Linux version" | sed "s/^/     /"
 grep -aq "psc_boot_host: USB0 is a host" /out/Image.otg && echo "ok   psc_boot_host built in" || { echo "FAIL psc_boot_host missing"; fail=1; }
 # the packed image: kernel data decompresses to the Image, hashes, device tree
-dumpimage -T flat_dt -p 0 -o new.lz4 /out/BOOTIMG1-lumen-otg.img >/dev/null 2>&1 || true
-dumpimage -T flat_dt -p 1 -o new.dtb /out/BOOTIMG1-lumen-otg.img >/dev/null 2>&1 || true
+dumpimage -T flat_dt -p 0 -o new.lz4 /out/BOOTIMG1-lpsx-otg.img >/dev/null 2>&1 || true
+dumpimage -T flat_dt -p 1 -o new.dtb /out/BOOTIMG1-lpsx-otg.img >/dev/null 2>&1 || true
 dumpimage -T flat_dt -p 1 -o stock.dtb boot.img >/dev/null 2>&1 || true
 { lz4 -dcf new.lz4 > new.Image 2>/dev/null || [ -s new.Image ]; }
 cmp -s new.Image /out/Image.otg && echo "ok   kernel data decompresses to the built Image" || { echo "FAIL kernel data"; fail=1; }
@@ -118,13 +118,13 @@ st=$(tail -c4 k.lz4 | od -An -tu4 | tr -d " "); nt=$(tail -c4 new.lz4 | od -An -
 [ "$st" = "$(stat -c%s stock.Image)" ] && [ "$nt" = "$(stat -c%s /out/Image.otg)" ] \
   && echo "ok   size trailer like Sony'"'"'s: $nt bytes (stock: $st = its Image)" \
   || { echo "FAIL size trailer: new $nt (Image $(stat -c%s /out/Image.otg)), stock $st (Image $(stat -c%s stock.Image))"; fail=1; }
-h=$(dumpimage -l /out/BOOTIMG1-lumen-otg.img 2>/dev/null | awk "/Image 0/{f=1} f&&/Hash value/{print \$3; exit}")
+h=$(dumpimage -l /out/BOOTIMG1-lpsx-otg.img 2>/dev/null | awk "/Image 0/{f=1} f&&/Hash value/{print \$3; exit}")
 [ "$h" = "$(sha256sum < new.lz4 | cut -d" " -f1)" ] && echo "ok   FIT kernel hash" || { echo "FAIL FIT kernel hash"; fail=1; }
-[ "$(stat -c%s /out/BOOTIMG1-lumen-otg.img)" = 8388608 ] && echo "ok   8 MiB, the BOOTIMG1 partition size" || { echo "FAIL size"; fail=1; }
-dumpimage -l /out/BOOTIMG1-lumen-otg.img 2>/dev/null | grep -vE "^ *(Created|Architecture|OS):" | sed "s/^/     /"
-(cd /out && md5sum BOOTIMG1-lumen-otg.img > BOOTIMG1-lumen-otg.img.md5 && cat BOOTIMG1-lumen-otg.img.md5)
-# the build checked on a console, byte for byte (what Lumen writes)
-[ "$(cut -d" " -f1 /out/BOOTIMG1-lumen-otg.img.md5)" = "$PATCH_MD5" ] && echo "ok   md5 is the console-checked build ($PATCH_MD5)" \
+[ "$(stat -c%s /out/BOOTIMG1-lpsx-otg.img)" = 8388608 ] && echo "ok   8 MiB, the BOOTIMG1 partition size" || { echo "FAIL size"; fail=1; }
+dumpimage -l /out/BOOTIMG1-lpsx-otg.img 2>/dev/null | grep -vE "^ *(Created|Architecture|OS):" | sed "s/^/     /"
+(cd /out && md5sum BOOTIMG1-lpsx-otg.img > BOOTIMG1-lpsx-otg.img.md5 && cat BOOTIMG1-lpsx-otg.img.md5)
+# the build checked on a console, byte for byte (what LPSX writes)
+[ "$(cut -d" " -f1 /out/BOOTIMG1-lpsx-otg.img.md5)" = "$PATCH_MD5" ] && echo "ok   md5 is the console-checked build ($PATCH_MD5)" \
   || { echo "FAIL md5 is not the console-checked build $PATCH_MD5 (kernel changed or not reproducible)"; fail=1; }
 [ $fail = 0 ] && echo "ALL OK" || { echo "SOME CHECKS FAILED"; exit 1; }
 ' 2>&1 | tee "$OUT/check.txt"

@@ -1,26 +1,26 @@
 /*
- * lumen-splash: show one picture full screen until killed (SIGTERM/SIGINT).
+ * lpsx-splash: show one picture full screen until killed (SIGTERM/SIGINT).
  *
- * Replaces Project Eris' sdl_display in Lumen's boot payload. It runs on Sony's
+ * Replaces Project Eris' sdl_display in LPSX's boot payload. It runs on Sony's
  * Weston 1.11 with the console's own SDL 2.0.4 (Wayland video driver), right after
- * the Sony UI has been stopped, and stays up until Lumen's boot.sh swaps the
+ * the Sony UI has been stopped, and stays up until LPSX's boot.sh swaps the
  * compositor (boot.sh kills processes named "sdl_display": the payload starts this
  * binary through a symlink with that name).
  *
- *   lumen-splash [--text <png>]... <image> [<fallback image>...]
+ *   lpsx-splash [--text <png>]... <image> [<fallback image>...]
  *
  * --text: a line of text as a picture (white on transparent; the first one that loads is
  * used), drawn at the bottom right and followed by three square dots that light up one
- * after another: "Loading", and the proof that the console is alive. Lumen's own startup
- * splash draws the same text and dots in the same place (lumen src/main.c
- * splash_loading_draw; the pictures are lumen's assets/boot/loading-<lang>[-1080].png,
- * made by its tools/make-boot-text.py), so nothing jumps when Lumen takes over: keep the
+ * after another: "Loading", and the proof that the console is alive. LPSX's own startup
+ * splash draws the same text and dots in the same place (lpsx src/main.c
+ * splash_loading_draw; the pictures are lpsx's assets/boot/loading-<lang>[-1080].png,
+ * made by its tools/make-boot-text.py), so nothing jumps when LPSX takes over: keep the
  * LOADING_* numbers below equal to that file's.
  *
  * PNG/JPG through the console's SDL2_image (dlopen, so nothing extra is linked);
  * BMP through SDL itself when SDL2_image is missing. The picture is scaled to the
- * output keeping its aspect ratio, on black. The picture is Lumen's assets/splash.png:
- * the logo with its letters dark, which is also the first frame of Lumen's own splash. Only SDL 2.0.0 API is used: it is
+ * output keeping its aspect ratio, on black. The picture is LPSX's assets/splash.png:
+ * the logo with its letters dark, which is also the first frame of LPSX's own splash. Only SDL 2.0.0 API is used: it is
  * built against Debian stretch's SDL 2.0.5 headers and runs on the console's 2.0.4.
  */
 #include <SDL2/SDL.h>
@@ -68,7 +68,7 @@ int main(int argc, char **argv)
 
     if (!getenv("SDL_VIDEODRIVER")) setenv("SDL_VIDEODRIVER", "wayland", 1);
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
-        fprintf(stderr, "lumen-splash: SDL_Init: %s\n", SDL_GetError());
+        fprintf(stderr, "lpsx-splash: SDL_Init: %s\n", SDL_GetError());
         return 1;
     }
     SDL_Surface *img = NULL, *txt = NULL;
@@ -77,31 +77,31 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "--text")) {
             want_text = 1;
             if (++i < argc && !txt && (txt = load(argv[i])))
-                fprintf(stderr, "lumen-splash: text %s (%dx%d)\n", argv[i], txt->w, txt->h);
+                fprintf(stderr, "lpsx-splash: text %s (%dx%d)\n", argv[i], txt->w, txt->h);
             continue;
         }
         if (img) continue;
         img = load(argv[i]);
-        if (img) fprintf(stderr, "lumen-splash: %s (%dx%d)\n", argv[i], img->w, img->h);
+        if (img) fprintf(stderr, "lpsx-splash: %s (%dx%d)\n", argv[i], img->w, img->h);
     }
-    if (!img) fprintf(stderr, "lumen-splash: no image loaded, black screen\n");
+    if (!img) fprintf(stderr, "lpsx-splash: no image loaded, black screen\n");
 
     /* the window takes the output's size at 0,0: a compositor does that anyway for
      * FULLSCREEN_DESKTOP, a bare X server (the desktop simulator) does not */
     int ww = 1280, wh = 720;
     SDL_DisplayMode dm;
     if (SDL_GetDesktopDisplayMode(0, &dm) == 0 && dm.w > 0 && dm.h > 0) { ww = dm.w; wh = dm.h; }
-    SDL_Window *win = SDL_CreateWindow("lumen-splash", 0, 0, ww, wh,
+    SDL_Window *win = SDL_CreateWindow("lpsx-splash", 0, 0, ww, wh,
                                        SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_BORDERLESS);
     if (!win) {
-        fprintf(stderr, "lumen-splash: SDL_CreateWindow: %s\n", SDL_GetError());
+        fprintf(stderr, "lpsx-splash: SDL_CreateWindow: %s\n", SDL_GetError());
         SDL_Quit();
         return 1;
     }
     SDL_Renderer *r = SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED);
     if (!r) r = SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE);
     if (!r) {
-        fprintf(stderr, "lumen-splash: SDL_CreateRenderer: %s\n", SDL_GetError());
+        fprintf(stderr, "lpsx-splash: SDL_CreateRenderer: %s\n", SDL_GetError());
         SDL_DestroyWindow(win);
         SDL_Quit();
         return 1;

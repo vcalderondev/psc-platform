@@ -1,5 +1,5 @@
 #!/bin/sh
-# Lumen PSX boot payload: the "start" script of Lumen's own LDIAG.BIN.
+# LPSX boot payload: the "start" script of LPSX's own LDIAG.BIN.
 #
 # Who runs it: Sony's /usr/bin/usb_watch (usbwatch.service), at every boot with a USB
 # stick labelled SONY* plugged in, after it has verified the payload (gpg: signed by
@@ -11,10 +11,10 @@
 #   1. freeze Sony's UI starter (SIGSTOP, reversible) so the stock menu does not come up
 #   2. mount the stick read-write on /media again (kernel vfat/ext4, or exFAT through the
 #      console's /sbin/mount.exfat FUSE helper when present)
-#   3. no Lumen on the stick (or <stick>/lumen/disable-boot exists): give the console back
+#   3. no LPSX on the stick (or <stick>/lpsx/disable-boot exists): give the console back
 #      to Sony's menu and park here (returning would make usb_watch run us again ~60 s later)
-#   4. otherwise let Sony's boot animation finish, show Lumen's splash (logo + "Loading",
-#      splash.sh), stop Sony's UI for good, run /media/lumen/boot.sh, and reboot when it
+#   4. otherwise let Sony's boot animation finish, show LPSX's splash (logo + "Loading",
+#      splash.sh), stop Sony's UI for good, run /media/lpsx/boot.sh, and reboot when it
 #      returns (boot.sh's own contract)
 #
 # HARD RULES: no eMMC writes. Nothing here remounts / or /gaadata rw, touches a
@@ -27,7 +27,7 @@
 PAYLOAD="$(pwd)"
 VERSION="$(cat "${PAYLOAD}/VERSION" 2>/dev/null)"
 T0=$(cut -d' ' -f1 /proc/uptime)
-RAMLOG=/tmp/lumen-payload.log
+RAMLOG=/tmp/lpsx-payload.log
 USBLOG=""
 log() {
   line="[$(cut -d' ' -f1 /proc/uptime)] $*"
@@ -41,14 +41,14 @@ log() {
 # ---- 1. freeze Sony's UI starter right away (same first step as Eris' loader). Only the
 # sonyapp script is stopped: it can no longer launch ui_menu, and SIGCONT undoes it.
 killall -STOP sonyapp 2>/dev/null
-log "lumen payload ${VERSION} start (uptime ${T0}s)"
+log "lpsx payload ${VERSION} start (uptime ${T0}s)"
 log "console: target=$(cat /etc/versions/target 2>/dev/null) variant=$(cat /etc/versions/variant 2>/dev/null)" \
     "kernel=$(uname -r) $(uname -v | cut -c1-40)" \
     "pe_kernel=$(cat /etc/versions/pe_kernel.ver 2>/dev/null || echo none)" \
     "mount.exfat=$([ -x /sbin/mount.exfat ] && echo yes || echo no)" \
     "overlayfs=$(grep -qw overlay /proc/filesystems && echo yes || echo no)"
 
-# Give the console back to Sony's menu and stay here. Used whenever Lumen cannot start.
+# Give the console back to Sony's menu and stay here. Used whenever LPSX cannot start.
 stock_menu() {
   log "stock menu: $*"
   if pidof sonyapp >/dev/null 2>&1; then
@@ -79,12 +79,39 @@ else
   fi
 fi
 log "mounted ${dev} (${fstype}): $(grep ' /media ' /proc/mounts | cut -d' ' -f3,4)"
-mkdir -p /media/lumen/logs 2>/dev/null && USBLOG=/media/lumen/logs/payload.log
-[ -n "${USBLOG}" ] && { echo "=== lumen payload ${VERSION} $(date)"; cat "${RAMLOG}"; } >> "${USBLOG}" 2>/dev/null
 
-# ---- 3. is there a Lumen to start?
-[ -f /media/lumen/boot.sh ] || stock_menu "no /media/lumen/boot.sh on the stick"
-[ -e /media/lumen/disable-boot ] && stock_menu "/media/lumen/disable-boot present"
+# ---- 2b. the stick's home folder was lumen/ before the rename to LPSX: it becomes lpsx/,
+# once. Same volume, so a rename. When an lpsx/ is already there (a release unzipped or
+# installed by the web manager beside the old folder), whatever lpsx/ lacks moves in
+# (settings, profiles, saves, cards, backups) and lpsx/'s own files win; the old folder
+# goes only when every move worked. A power cut halfway: the next start goes on.
+OLD_HOME=/media/lumen
+merge_into() {  # src dst
+  for e in "$1"/* "$1"/.[!.]*; do
+    [ -e "$e" ] || continue
+    t="$2/${e##*/}"
+    if [ ! -e "$t" ]; then mv "$e" "$t" || merge_fail=1
+    elif [ -d "$e" ] && [ -d "$t" ]; then merge_into "$e" "$t"
+    fi
+  done
+}
+if [ -d "${OLD_HOME}" ]; then
+  if [ ! -e /media/lpsx ]; then
+    mv "${OLD_HOME}" /media/lpsx && log "home: ${OLD_HOME} renamed /media/lpsx" || log "home: rename of ${OLD_HOME} FAILED"
+  else
+    merge_fail=0; merge_into "${OLD_HOME}" /media/lpsx
+    if [ "${merge_fail}" = 0 ]; then rm -rf "${OLD_HOME}"; log "home: ${OLD_HOME} merged into /media/lpsx"
+    else log "home: merge of ${OLD_HOME} incomplete, kept"; fi
+  fi
+  # the installed release's manifest names the old folder: the updater compares against it
+  [ -f /media/lpsx/MANIFEST ] && sed -i 's#lumen/#lpsx/#g; s#^d lumen$#d lpsx#; s#^\# Lumen PSX #\# LPSX #' /media/lpsx/MANIFEST
+fi
+mkdir -p /media/lpsx/logs 2>/dev/null && USBLOG=/media/lpsx/logs/payload.log
+[ -n "${USBLOG}" ] && { echo "=== lpsx payload ${VERSION} $(date)"; cat "${RAMLOG}"; } >> "${USBLOG}" 2>/dev/null
+
+# ---- 3. is there a LPSX to start?
+[ -f /media/lpsx/boot.sh ] || stock_menu "no /media/lpsx/boot.sh on the stick"
+[ -e /media/lpsx/disable-boot ] && stock_menu "/media/lpsx/disable-boot present"
 
 # ---- 4. commit: Sony's UI goes away (Eris' loader sequence, but the intro is not cut)
 [ -w /data/power/disable ] && echo 2 > /data/power/disable   # POWER ignored while we boot; boot.sh sets its own
@@ -106,16 +133,16 @@ killall -s KILL showLogo 2>/dev/null
 # Splash, the moment Sony's animation is gone (Sony's Weston 1.11 is up: showLogo was
 # drawing on it), so the screen is not left black while the rest happens: the logo and
 # "Loading" (splash.sh). boot.sh keeps it up until it has to swap the compositor, and
-# shows it again on the new one through /tmp/lumen-splash.sh until Lumen draws.
+# shows it again on the new one through /tmp/lpsx-splash.sh until LPSX draws.
 export XDG_RUNTIME_DIR=/run/user/0 HOME=/home/root
 # Only the Wayland socket is needed, and it is there (showLogo was a client of it): no
 # /usr/bin/wait_sdl here, which also opens the audio device and took ~0.7 s of black
 # screen. boot.sh runs it itself before the frontend.
 i=0; while [ ! -S "${XDG_RUNTIME_DIR}/wayland-0" ] && [ $i -lt 30 ]; do sleep 0.1; i=$((i + 1)); done
-if [ -x "${PAYLOAD}/bin/lumen-splash" ] && [ -f "${PAYLOAD}/splash.sh" ]; then
-  printf '#!/bin/sh\nexec sh "%s/splash.sh" "$@"\n' "${PAYLOAD}" > /tmp/lumen-splash.sh
-  sh /tmp/lumen-splash.sh >> "${RAMLOG}" 2>&1 &
-  log "splash: pid $! language=$(sed -n 's/^language=//p' /media/lumen/settings.ini 2>/dev/null | tr -d '\r' | tail -1)"
+if [ -x "${PAYLOAD}/bin/lpsx-splash" ] && [ -f "${PAYLOAD}/splash.sh" ]; then
+  printf '#!/bin/sh\nexec sh "%s/splash.sh" "$@"\n' "${PAYLOAD}" > /tmp/lpsx-splash.sh
+  sh /tmp/lpsx-splash.sh >> "${RAMLOG}" 2>&1 &
+  log "splash: pid $! language=$(sed -n 's/^language=//p' /media/lpsx/settings.ini 2>/dev/null | tr -d '\r' | tail -1)"
 fi
 
 killall -TERM sonyapp 2>/dev/null
@@ -133,9 +160,9 @@ mount -o remount,ro /gaadata 2>/dev/null
 # 2019 ModMyClassic kernels have both built in. Nothing persists (no unload support:
 # a loaded module stays until power-off, then it is gone).
 STOCK_BUILD="#1 SMP PREEMPT Sun Sep 9 15:21:14 UTC 2018"
-FILESYSTEMS="${LUMEN_TEST_FILESYSTEMS:-/proc/filesystems}"   # overridable only for the offline tests
-SYSMODULE="${LUMEN_TEST_SYSMODULE:-/sys/module}"
-if [ "$(uname -r)" = 4.4.22 ] && [ "$(uname -v)" = "${STOCK_BUILD}" ] && [ ! -e /media/lumen/no-modules ]; then
+FILESYSTEMS="${LPSX_TEST_FILESYSTEMS:-/proc/filesystems}"   # overridable only for the offline tests
+SYSMODULE="${LPSX_TEST_SYSMODULE:-/sys/module}"
+if [ "$(uname -r)" = 4.4.22 ] && [ "$(uname -v)" = "${STOCK_BUILD}" ] && [ ! -e /media/lpsx/no-modules ]; then
   if ! grep -qw overlay "${FILESYSTEMS}" && [ -f "${PAYLOAD}/modules/overlay.ko" ]; then
     insmod "${PAYLOAD}/modules/overlay.ko" && log "module: overlay.ko loaded" || log "module: overlay.ko FAILED"
   fi
@@ -146,12 +173,12 @@ else
   log "modules: not loaded (kernel $(uname -r) '$(uname -v)' is not the stock build, or no-modules)"
 fi
 
-log "running /media/lumen/boot.sh ($(cut -d' ' -f1 /proc/uptime)s since power-on)"
+log "running /media/lpsx/boot.sh ($(cut -d' ' -f1 /proc/uptime)s since power-on)"
 # every log line above was written with open-append-close; the flush to the stick goes
 # on behind boot.sh instead of holding it (it took most of 1.4 s on a FAT32 stick)
 sync &
 cd /home/root
-sh /media/lumen/boot.sh
+sh /media/lpsx/boot.sh
 rc=$?
 log "boot.sh returned ${rc}: reboot"
 killall -s TERM sdl_display 2>/dev/null
