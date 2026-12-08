@@ -53,7 +53,7 @@ PSC_STOCK_BOOTIMG=<BOOTIMG2 dump> sh psc-platform/kernel/build-otg-kernel.sh  # 
   once musb has registered its host controller (not `is_ready`, which the driver sets only
   when a USB gadget pulls up), so Sony's `usb_watch` finds a LPSX stick on the rear port
   at boot. Sony's defconfig unchanged; `uname -v` is the stock one, so modules built for
-  the stock kernel keep loading (`/proc/version` says `lpsx@psc-platform`). Packed by
+  the stock kernel keep loading (`/proc/version` says `lumen@psc-platform`, kept from before the rename: the build user is part of the console-checked image). Packed by
   `otg/fit-replace-kernel.py` into Sony's FIT image (only the kernel data, its sha256 and
   the timestamp change), lz4 with the 4-byte size trailer the bootloader needs, padded to
   8 MiB. `build-otg-kernel.sh` checks config, exports, `uname -v`, the device tree byte for

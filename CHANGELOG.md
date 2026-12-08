@@ -5,7 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [SemVer](http
 
 ## [Unreleased]
 
-## [2.11.0] - 2026-12-08
+## [2.11.1] - 2026-12-08
 
 The platform follows the product's rename to LPSX.
 
@@ -22,6 +22,11 @@ The platform follows the product's rename to LPSX.
   in (settings, profiles, saves, backups) and its own files win; the old folder goes only
   when every move worked. The installed release's `MANIFEST` is rewritten to the new paths.
   Scenarios `legacy-rename` and `legacy-merge` in `boot/test/run-start-tests.sh`.
+
+### Notes
+- 2.11.0 was tagged but never released: renaming the kernel's build user changed the
+  rear-boot image, which then failed the check against the console-tested md5. The build
+  user stays `lumen` (`/proc/version`: `lumen@psc-platform`), so the image is the same.
 
 ## [2.10.0] - 2026-12-06
 

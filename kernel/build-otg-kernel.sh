@@ -11,7 +11,8 @@
 # kernel answers `uname -v` exactly like the stock one ("#1 SMP PREEMPT Sun Sep 9 15:21:14 UTC
 # 2018", KBUILD_BUILD_TIMESTAMP/VERSION), so LPSX keeps loading its stock-kernel modules
 # (they need the same ABI: same config, same exports, checked below). /proc/version tells it
-# apart (built by lpsx@psc-platform), and so does BOOTIMG1's md5.
+# apart (built by lumen@psc-platform, a name kept from before the rename to LPSX: it is part
+# of the image, whose md5 is the console-checked build), and so does BOOTIMG1's md5.
 #
 # Packing: Sony's own FIT image (BOOTIMG2, the stock kernel partition) with only the kernel
 # data, its sha256 and the timestamp replaced (otg/fit-replace-kernel.py): same device tree,
@@ -60,7 +61,7 @@ docker run --rm --network none -v "$TGZ":/src.tgz:ro -v "$OUT":/out -v "$HERE/ot
   cp /otg/psc_boot_host.c $D/
   echo "obj-\$(CONFIG_USB_MTK_HDRC) += psc_boot_host.o" >> $D/Makefile
   M="make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- HOSTCFLAGS=-fcommon O=/o KCFLAGS=-fno-PIE KAFLAGS=-fno-PIE"
-  export KBUILD_BUILD_TIMESTAMP="$UNAME_V_DATE" KBUILD_BUILD_VERSION=1 KBUILD_BUILD_USER=lpsx KBUILD_BUILD_HOST=psc-platform
+  export KBUILD_BUILD_TIMESTAMP="$UNAME_V_DATE" KBUILD_BUILD_VERSION=1 KBUILD_BUILD_USER=lumen KBUILD_BUILD_HOST=psc-platform
   $M aiv8167_rockman_emmc_defconfig > /out/build-kernel.log 2>&1
   cp /o/.config /out/config.otg
   $M -j"$JOBS" Image >> /out/build-kernel.log 2>&1 || { tail -60 /out/build-kernel.log; exit 1; }
