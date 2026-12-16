@@ -143,6 +143,7 @@ for p in "$HERE"/patches-bluez-alsa/*.patch; do [ -f "$p" ] && { echo "patch $(b
 rm -f "$SYSROOT"/usr/lib/libsbc.la "$SYSROOT"/usr/lib/libbluetooth.la
 step bluealsa-autoreconf autoreconf -fi
 step bluealsa-configure ./configure --host=$H --prefix=/usr --libdir=/usr/lib \
+   --localstatedir=/run/lpsx-bt \
    --with-alsaplugindir=/usr/lib/alsa-lib --with-alsaconfdir=/usr/share/alsa/alsa.conf.d \
    --with-dbusconfdir=/usr/share/dbus-1/system.d --disable-aplay --disable-rfcomm --disable-hcitop \
    --disable-a2dpconf --disable-systemd --disable-upower --disable-ofono \

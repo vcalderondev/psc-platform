@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [SemVer](http
 
 ## [Unreleased]
 
+## [2.11.2] - 2026-12-16
+
+### Fixed
+- Store BlueALSA per-device volume state under `/run/lpsx-bt/lib/bluealsa` so
+  it can be written on the console's read-only root filesystem.
+
 ## [2.11.1] - 2026-12-08
 
 The platform follows the product's rename to LPSX.
