@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/dts-v1/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include "mt8167.dtsi"
+
+/ {
+	model = "Sony PlayStation Classic";
+	compatible = "sony,playstation-classic", "mediatek,mt8167";
+
+	aliases {
+		serial0 = &uart0;
+	};
+
+	chosen {
+		stdout-path = "serial0:921600n8";
+		bootargs = "earlycon=uart8250,mmio32,0x11005000 console=ttyS0,921600n8 rdinit=/init maxcpus=1 clk_ignore_unused";
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0 0x40000000 0 0x40000000>;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+		green {
+			gpios = <&pio 12 GPIO_ACTIVE_HIGH>;
+			default-state = "keep";
+		};
+		red {
+			gpios = <&pio 0 GPIO_ACTIVE_HIGH>;
+			default-state = "keep";
+		};
+	};
+
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		ram-console@44400000 {
+			reg = <0 0x44400000 0 0x00010000>;
+		};
+
+		minidump@444f0000 {
+			reg = <0 0x444f0000 0 0x00010000>;
+		};
+
+		mtee@7fd00000 {
+			reg = <0 0x7fd00000 0 0x00300000>;
+			no-map;
+		};
+	};
+};
+
+&uart0 {
+	/* Keep UART traffic in PIO during early board bring-up. */
+	/delete-property/ dmas;
+	/delete-property/ dma-names;
+	status = "okay";
+};
+
+&{/psci} {
+	compatible = "arm,psci-0.2";
+};
+
+/* The rear micro-USB port carries the diagnostic ACM console. */
+&usb0 {
+	dr_mode = "peripheral";
+	usb-role-switch;
+	role-switch-default-mode = "peripheral";
+	status = "okay";
+
+	connector {
+		compatible = "usb-b-connector";
+		type = "micro";
+	};
+};
+
+&usb_phy {
+	status = "okay";
+};

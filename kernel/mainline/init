@@ -1,0 +1,33 @@
+#!/bin/busybox sh
+export PATH=/bin
+/bin/busybox --install -s /bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+printf '\nLPSX mainline diagnostics\n'
+uname -a
+if [ -w /sys/class/leds/red/brightness ] && [ -w /sys/class/leds/green/brightness ]; then
+    (
+        echo 0 > /sys/class/leds/red/brightness
+        while :; do
+            echo 1 > /sys/class/leds/green/brightness
+            sleep 1
+            echo 0 > /sys/class/leds/green/brightness
+            sleep 1
+        done
+    ) &
+fi
+# The USB controller can finish probing after init starts.
+(
+    while :; do
+        if [ -c /dev/ttyGS0 ]; then
+            getty -L -n -l /bin/sh 115200 ttyGS0 vt100
+        fi
+        sleep 1
+    done
+) &
+# Keep PID 1 alive even if the board UART is unavailable.
+while :; do
+    sh
+    sleep 2
+done
