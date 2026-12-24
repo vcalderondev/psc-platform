@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [SemVer](http
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-12-24
+
+### Added
+
+- Build and ship Beetle PCE Fast for PC Engine / TurboGrafx-16 HuCards as
+  `mednafen_pce_fast_libretro.so` using upstream's PlayStation Classic target.
+
 ## [2.11.2] - 2026-12-16
 
 ### Fixed
