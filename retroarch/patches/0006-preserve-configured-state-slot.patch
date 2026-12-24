@@ -1,0 +1,15 @@
+Keep the configured slot when automatic indexing is disabled. LPSX sets it
+in the per-launch config for Save and exit. Resetting it to zero overwrites
+manual saves and prevents the frontend from finding the resume state.
+Explicit entry slots still take precedence in runloop.c.
+
+--- a/command.c
++++ b/command.c
+@@ -1747,7 +1747,4 @@ void command_event_set_savestate_auto_index(settings_t *settings)
+             msg_hash_to_str(MSG_FOUND_LAST_STATE_SLOT),
+             max_idx);
+    }
+-   else
+-      /* Reset savestate index to 0 when loading content. */
+-      configuration_set_int(settings, settings->ints.state_slot, 0);
+ }

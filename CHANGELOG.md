@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [SemVer](http
 
 ## [Unreleased]
 
+## [2.12.1] - 2026-12-24
+
+### Fixed
+- Preserve the configured RetroArch save slot when automatic indexing is off.
+  LPSX can use its resume slot without overwriting a manual save in slot zero.
+
 ## [2.12.0] - 2026-12-24
 
 ### Added
