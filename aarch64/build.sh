@@ -39,6 +39,16 @@ fetch_core pcsx_rearmed libretro/pcsx_rearmed 830e0d7cc37e0437efca0298a1de2664ce
 fetch_core mupen64plus_next libretro/mupen64plus-libretro-nx 8623e490a8773fcb6c10f424cebbdb0ac44e88ea
 fetch_core fbneo libretro/FBNeo 85c89235d5358aa3282d78d837e7682f77dee82f
 
+PPSSPP_SRC="$CACHE/ppsspp-src"
+if [ ! -d "$PPSSPP_SRC/.git" ]; then
+    git clone -q --depth 1 --branch v1.20.4 https://github.com/hrydgard/ppsspp.git "$PPSSPP_SRC"
+fi
+[ "$(git -C "$PPSSPP_SRC" rev-parse HEAD)" = fa50bb1976065c4f8b1b47af227d367fe9771555 ]
+git -C "$PPSSPP_SRC" submodule update -q --init --recursive --depth 1 --recommend-shallow -- \
+    ffmpeg libretro/libretro-common ext/armips ext/glslang ext/SPIRV-Cross \
+    ext/rapidjson ext/miniupnp ext/zstd ext/cpu_features ext/rcheevos ext/naett \
+    ext/libchdr ext/lua ext/freetype ext/nanosvg ext/aemu_postoffice ext/OpenXR-SDK
+
 RA_CACHE="$REPO/out/retroarch/cache"
 for pair in \
     "retroarch-1.22.2.tar.gz|https://github.com/libretro/RetroArch/archive/refs/tags/v1.22.2.tar.gz" \
@@ -125,6 +135,20 @@ core pcsx_rearmed . Makefile.libretro platform=unix USE_LIBRETRO_VFS=1 HAVE_PHYS
 core mupen64plus_next . Makefile platform=unix ARCH=aarch64 FORCE_GLES3=1 HAVE_DYNAREC=1
 core fbneo src/burner/libretro Makefile platform=unix LIBS=-lpthread
 INSIDE
+
+# PPSSPP needs CMake and Ninja additions to the native bookworm image.
+docker run --rm --network bridge -v "$OUT:/out" "$IMAGE" sh -ec '
+set -eu
+apt-get update -qq >/tmp/apt.log 2>&1
+apt-get install -y -qq --no-install-recommends cmake ninja-build >>/tmp/apt.log 2>&1
+cmake /out/sources/ppsspp-src -G Ninja -B /tmp/ppsspp-build -DCMAKE_BUILD_TYPE=Release \
+  -DLIBRETRO=ON -DUSING_GLES2=ON -DUSING_EGL=ON -DARM_NO_VULKAN=ON -DUSING_X11_VULKAN=OFF \
+  -DUSE_FFMPEG=ON -DUSE_SYSTEM_FFMPEG=OFF -DUSE_DISCORD=OFF -DUSE_MINIUPNPC=OFF \
+  -DUSE_SYSTEM_LIBPNG=OFF -DUSE_SYSTEM_ZSTD=OFF -DUSE_SYSTEM_FREETYPE=OFF -DUSE_SYSTEM_LIBCHDR=OFF \
+  -DUSE_CCACHE=OFF -DHEADLESS=OFF -DUNITTEST=OFF -DATLAS_TOOL=OFF >/tmp/ppsspp-cmake.log 2>&1
+ninja -C /tmp/ppsspp-build -j"${JOBS:-4}" ppsspp_libretro >/tmp/ppsspp-build.log 2>&1
+aarch64-linux-gnu-strip -o /out/lib/libretro/ppsspp_libretro.so /tmp/ppsspp-build/lib/ppsspp_libretro.so
+'
 
 find "$OUT/bin" "$OUT/lib" -type f -exec file {} \; > "$OUT/ARCHITECTURE.txt"
 if grep -v 'ARM aarch64' "$OUT/ARCHITECTURE.txt" >/dev/null; then

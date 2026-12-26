@@ -11,7 +11,7 @@ The current bootstrap covers:
 - the NES, SNES, GBA, Mega Drive and N64 native cores;
 - RetroArch 1.22.2 with the PSC patches, Wayland, EGL/GLES 3.2, KMS and ALSA;
 - libretro FCEUmm, Snes9x, Genesis Plus GX, Gambatte, gpSP, Beetle PCE Fast,
-  PCSX-ReARMed, Mupen64Plus-Next and FinalBurn Neo.
+  PCSX-ReARMed, Mupen64Plus-Next, FinalBurn Neo and PPSSPP.
 
 The output layout is `bin/`, `lib/lpsx/engines/`, `lib/libretro/` and a
 `lib/runtime/libudev.so.1` needed by RetroArch. The existing AArch64 libraries
@@ -27,5 +27,6 @@ Set `PSC_WORKSPACE` when the repository is in a separate worktree and
 `AARCH64_OUT` to choose another ignored output directory. The script caches
 pinned upstream source archives under `out/aarch64-userspace/sources/`.
 
-This is a userspace bootstrap, not a release image. PPSSPP, the full platform
-library set and PowerVR acceleration still have dedicated workstreams.
+This is a userspace bootstrap, not a release image. The full platform library
+set, AArch64 Wi-Fi/Bluetooth daemons and PowerVR acceleration still have
+dedicated workstreams.
