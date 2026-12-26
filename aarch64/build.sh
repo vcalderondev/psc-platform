@@ -37,6 +37,7 @@ fetch_core gpsp libretro/gpsp 5819380c2ffb0900219d700a382ee68c464ebb99
 fetch_core mednafen_pce_fast libretro/beetle-pce-fast-libretro 2e08e70fdb558ad865b738d48ffab5b03c4716e7
 fetch_core pcsx_rearmed libretro/pcsx_rearmed 830e0d7cc37e0437efca0298a1de2664ce007586
 fetch_core mupen64plus_next libretro/mupen64plus-libretro-nx 8623e490a8773fcb6c10f424cebbdb0ac44e88ea
+fetch_core fbneo libretro/FBNeo 85c89235d5358aa3282d78d837e7682f77dee82f
 
 RA_CACHE="$REPO/out/retroarch/cache"
 for pair in \
@@ -122,6 +123,7 @@ core gpsp . Makefile platform=unix
 core mednafen_pce_fast . Makefile platform=unix
 core pcsx_rearmed . Makefile.libretro platform=unix USE_LIBRETRO_VFS=1 HAVE_PHYSICAL_CDROM=0
 core mupen64plus_next . Makefile platform=unix ARCH=aarch64 FORCE_GLES3=1 HAVE_DYNAREC=1
+core fbneo src/burner/libretro Makefile platform=unix LIBS=-lpthread
 INSIDE
 
 find "$OUT/bin" "$OUT/lib" -type f -exec file {} \; > "$OUT/ARCHITECTURE.txt"

@@ -11,7 +11,7 @@ The current bootstrap covers:
 - the NES, SNES, GBA, Mega Drive and N64 native cores;
 - RetroArch 1.22.2 with the PSC patches, Wayland, EGL/GLES 3.2, KMS and ALSA;
 - libretro FCEUmm, Snes9x, Genesis Plus GX, Gambatte, gpSP, Beetle PCE Fast,
-  PCSX-ReARMed and Mupen64Plus-Next.
+  PCSX-ReARMed, Mupen64Plus-Next and FinalBurn Neo.
 
 The output layout is `bin/`, `lib/lpsx/engines/`, `lib/libretro/` and a
 `lib/runtime/libudev.so.1` needed by RetroArch. The existing AArch64 libraries
