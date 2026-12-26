@@ -254,4 +254,10 @@ if [ -n "${AARCH64_NET_TGZ:-}" ]; then
     mkdir -p "$OUT/share/aarch64"
     cp "$AARCH64_NET_TGZ" "$OUT/share/aarch64/psc-net-aarch64.tar.gz"
 fi
+RELEASE="$OUT/release"
+rm -rf "$RELEASE"
+mkdir -p "$RELEASE"
+cp -R "$OUT/bin" "$OUT/lib" "$OUT/share" "$RELEASE/"
+cp "$OUT/ARCHITECTURE.txt" "$RELEASE/"
+echo "USB release layer staged in $RELEASE"
 echo "AArch64 userspace built in $OUT"

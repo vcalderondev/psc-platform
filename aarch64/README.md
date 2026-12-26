@@ -33,6 +33,10 @@ sh psc-platform/aarch64/build.sh
 Set `PSC_WORKSPACE` when the repository is in a separate worktree and
 `AARCH64_OUT` to choose another ignored output directory. The script caches
 pinned upstream source archives under `out/aarch64-userspace/sources/`.
+It writes the clean USB-ready subset to
+`out/aarch64-userspace/release/`; pass that directory as
+`AARCH64_USERS_STAGE` to the USB layer builder. Do not pass the output root
+because it also contains source caches.
 
 This is a userspace bootstrap, not a release image. The full platform library
 set and PowerVR acceleration still have dedicated workstreams.
