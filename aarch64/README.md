@@ -29,3 +29,7 @@ pinned upstream source archives under `out/aarch64-userspace/sources/`.
 
 This is a userspace bootstrap, not a release image. PPSSPP, the full platform
 library set and PowerVR acceleration still have dedicated workstreams.
+
+The companion [network and Bluetooth package](net/README.md) builds the
+AArch64 tools needed for Wi-Fi association, DHCP, BlueZ controllers and
+Bluetooth audio.
