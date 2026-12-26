@@ -1,0 +1,132 @@
+#!/bin/sh
+# Build native Linux AArch64 userspace for the Rockman Linux 7.4 prototype.
+set -eu
+
+HERE="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
+REPO="$(dirname "$HERE")"
+WS="${PSC_WORKSPACE:-$(cd "$REPO/../../.." && pwd)}"
+OUT="${AARCH64_OUT:-$REPO/out/aarch64-userspace}"
+CACHE="$OUT/sources"
+IMAGE="${PSC_SIM_IMAGE:-psc-sim}"
+
+[ -d "$WS/repos/core/lpsx" ] || {
+    echo "set PSC_WORKSPACE to the lpsx-workspace checkout" >&2
+    exit 2
+}
+docker image inspect "$IMAGE" >/dev/null 2>&1 || {
+    echo "missing ARM64 compiler image: $IMAGE" >&2
+    exit 2
+}
+mkdir -p "$OUT/bin" "$OUT/lib/lpsx/engines" "$OUT/lib/libretro" "$OUT/lib/runtime" "$CACHE"
+
+fetch() { # URL FILE
+    [ -s "$2" ] || curl -LfsS --retry 2 --max-time 180 -o "$2.part" "$1"
+    [ ! -s "$2.part" ] || mv -f "$2.part" "$2"
+    [ -s "$2" ]
+}
+
+fetch_core() { # NAME REPO COMMIT
+    fetch "https://github.com/$2/archive/$3.tar.gz" "$CACHE/$1.tar.gz"
+}
+
+fetch_core fceumm libretro/libretro-fceumm fb919fb6fa881aaa6279b765d480220579e5c606
+fetch_core snes9x libretro/snes9x 204ea1c0b851f960cbf223075eb1c25641cb483c
+fetch_core genesis_plus_gx libretro/Genesis-Plus-GX 51348f65738b0c75f4b8b4488fbc67645e3769af
+fetch_core gambatte libretro/gambatte-libretro 138bcbbf311300a271896bf93a76370c72cab339
+fetch_core gpsp libretro/gpsp 5819380c2ffb0900219d700a382ee68c464ebb99
+fetch_core mednafen_pce_fast libretro/beetle-pce-fast-libretro 2e08e70fdb558ad865b738d48ffab5b03c4716e7
+fetch_core pcsx_rearmed libretro/pcsx_rearmed 830e0d7cc37e0437efca0298a1de2664ce007586
+fetch_core mupen64plus_next libretro/mupen64plus-libretro-nx 8623e490a8773fcb6c10f424cebbdb0ac44e88ea
+
+RA_CACHE="$REPO/out/retroarch/cache"
+for pair in \
+    "retroarch-1.22.2.tar.gz|https://github.com/libretro/RetroArch/archive/refs/tags/v1.22.2.tar.gz" \
+    "wayland-protocols-1.45.tar.xz|https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/1.45/downloads/wayland-protocols-1.45.tar.xz" \
+    "joypad-autoconfig-v1.22.0.tar.gz|https://github.com/libretro/retroarch-joypad-autoconfig/archive/refs/tags/v1.22.0.tar.gz"; do
+    file=${pair%%|*}; url=${pair#*|}
+    if [ ! -s "$CACHE/$file" ] && [ -s "$RA_CACHE/$file" ]; then cp "$RA_CACHE/$file" "$CACHE/$file"; fi
+    fetch "$url" "$CACHE/$file"
+done
+
+docker run --rm --network none \
+    -v "$WS:/work:ro" -v "$HERE:/recipe:ro" -v "$REPO/retroarch/patches:/patches:ro" -v "$OUT:/out" \
+    "$IMAGE" sh -s <<'INSIDE'
+set -eu
+mkdir -p /tmp/build
+
+# Dashboard
+cd /work/repos/core/lpsx
+gcc -O2 -std=gnu11 -w -Ithird_party/include -Ithird_party -Isrc $(pkg-config --cflags sdl2) -D_REENTRANT \
+    src/main.c src/i18n.c src/settings.c src/panel.c src/profiles.c src/launch.c src/attract.c \
+    src/music.c src/status.c src/stats.c src/welcome.c src/collections.c src/gamemenu.c src/details.c \
+    src/theme.c src/render.c src/playdialog.c src/crt.c src/filepicker.c src/transfer.c src/audit.c \
+    src/net.c src/conn.c src/kern.c src/image.c src/ui.c src/update.c src/padwait.c src/module.c src/mod_net.c \
+    -o /out/bin/lpsx -lSDL2 -lSDL2_image -lSDL2_ttf -lGLESv2 -lz -lm -lpthread
+
+# Native runner and engines, copied outside their checkouts before building.
+copy_tree() { mkdir -p "$2"; tar -C "$1" --exclude=.git --exclude=out -cf - . | tar -C "$2" -xf -; }
+copy_tree /work/repos/core/lpsx-play /tmp/build/lpsx-play
+(cd /tmp/build/lpsx-play && make -B out/lpsx-play) >/tmp/lpsx-play.log 2>&1
+cp /tmp/build/lpsx-play/out/lpsx-play /out/bin/lpsx-play
+for id in nes snes gba md n64; do
+    copy_tree "/work/repos/emulation/lpsx-$id" "/tmp/build/lpsx-$id"
+    (cd "/tmp/build/lpsx-$id" && LPSX_PLAY=/work/repos/core/lpsx-play make -B "out/lpsx-$id.so") >"/tmp/lpsx-$id.log" 2>&1
+    aarch64-linux-gnu-strip -o "/out/lib/lpsx/engines/lpsx-$id.so" "/tmp/build/lpsx-$id/out/lpsx-$id.so"
+done
+
+# Native AArch64 RetroArch with the PSC patches.
+mkdir -p /tmp/wp /tmp/ra /tmp/pkg
+tar xf /out/sources/wayland-protocols-1.45.tar.xz -C /tmp/wp --strip-components=1
+cat >/tmp/pkg/wayland-protocols.pc <<'PC'
+datadir=/tmp/wp
+pkgdatadir=/tmp/wp
+Name: wayland-protocols
+Description: Wayland protocols
+Version: 1.45
+PC
+tar xzf /out/sources/retroarch-1.22.2.tar.gz -C /tmp/ra --strip-components=1
+for p in /patches/*.patch; do [ -f "$p" ] && patch -d /tmp/ra -p1 < "$p" >/dev/null; done
+(cd /tmp/ra && export PKG_CONFIG_PATH=/tmp/pkg CFLAGS="-O2 -g -DPSC_ALSA_S16" CXXFLAGS="-O2 -g -DPSC_ALSA_S16" && \
+    ./configure --prefix=/usr --enable-wayland --enable-egl --enable-kms \
+      --enable-opengles --enable-opengles3 --enable-opengles3_1 --enable-opengles3_2 \
+      --enable-alsa --enable-udev --enable-threads --enable-zlib \
+      --disable-sdl --disable-sdl2 --disable-x11 --disable-vulkan --disable-pulse --disable-qt \
+      --disable-ffmpeg --disable-discord --disable-v4l2 --disable-libdecor --disable-systemd \
+      --disable-dbus --disable-tinyalsa --disable-opengl1 --disable-crtswitchres --disable-jack \
+      --disable-oss --disable-pipewire --disable-libusb --disable-builtinmbedtls --disable-ssl \
+      --disable-cheevos --disable-update_cores --disable-update_assets >/tmp/ra-configure.log 2>&1 && \
+    make -j"${JOBS:-4}" >/tmp/ra-build.log 2>&1)
+aarch64-linux-gnu-strip -o /out/bin/retroarch /tmp/ra/retroarch
+cp -L /lib/aarch64-linux-gnu/libudev.so.1 /out/lib/runtime/libudev.so.1
+mkdir -p /tmp/joypad
+tar xzf /out/sources/joypad-autoconfig-v1.22.0.tar.gz -C /tmp/joypad --strip-components=1
+mkdir -p /out/share/retroarch/autoconfig
+cp -R /tmp/joypad/udev /out/share/retroarch/autoconfig/
+
+# Pinned libretro cores. Generic Unix targets use AArch64 code generation.
+core() { # NAME SUBDIR MAKEFILE ARGS...
+    name=$1 sub=$2 mk=$3; shift 3
+    rm -rf "/tmp/$name"; mkdir -p "/tmp/$name"
+    tar xzf "/out/sources/$name.tar.gz" -C "/tmp/$name" --strip-components=1
+    for p in "/patches/$name"/*.patch; do [ -f "$p" ] && patch -d "/tmp/$name" -p1 < "$p" >/dev/null; done
+    (cd "/tmp/$name/$sub" && env -u CFLAGS -u CXXFLAGS -u LDFLAGS make -f "$mk" "$@" -j"${JOBS:-4}") >"/tmp/$name.log" 2>&1 || { tail -40 "/tmp/$name.log"; exit 1; }
+    so=$(find "/tmp/$name" -name '*_libretro.so' | head -1)
+    [ -n "$so" ]
+    aarch64-linux-gnu-strip -o "/out/lib/libretro/${name}_libretro.so" "$so"
+}
+core fceumm . Makefile.libretro platform=unix
+core snes9x libretro Makefile platform=unix
+core genesis_plus_gx . Makefile.libretro platform=unix
+core gambatte . Makefile.libretro platform=unix
+core gpsp . Makefile platform=unix
+core mednafen_pce_fast . Makefile platform=unix
+core pcsx_rearmed . Makefile.libretro platform=unix USE_LIBRETRO_VFS=1 HAVE_PHYSICAL_CDROM=0
+core mupen64plus_next . Makefile platform=unix ARCH=aarch64 FORCE_GLES3=1 HAVE_DYNAREC=1
+INSIDE
+
+find "$OUT/bin" "$OUT/lib" -type f -exec file {} \; > "$OUT/ARCHITECTURE.txt"
+if grep -v 'ARM aarch64' "$OUT/ARCHITECTURE.txt" >/dev/null; then
+    echo "non-AArch64 output found" >&2
+    exit 1
+fi
+echo "AArch64 userspace built in $OUT"

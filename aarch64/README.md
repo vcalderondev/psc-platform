@@ -1,0 +1,31 @@
+# Linux 7.4 AArch64 userspace bootstrap
+
+`build.sh` builds native AArch64 userspace programs for the Linux 7.4
+Rockman prototype without changing the armhf release artifacts. It uses the
+ARM64 `psc-sim` container as a Debian bookworm native compiler and writes
+ignored outputs under `out/aarch64-userspace/`.
+
+The current bootstrap covers:
+
+- the LPSX dashboard and `lpsx-play`;
+- the NES, SNES, GBA, Mega Drive and N64 native cores;
+- RetroArch 1.22.2 with the PSC patches, Wayland, EGL/GLES 3.2, KMS and ALSA;
+- libretro FCEUmm, Snes9x, Genesis Plus GX, Gambatte, gpSP, Beetle PCE Fast,
+  PCSX-ReARMed and Mupen64Plus-Next.
+
+The output layout is `bin/`, `lib/lpsx/engines/`, `lib/libretro/` and a
+`lib/runtime/libudev.so.1` needed by RetroArch. The existing AArch64 libraries
+in `v25/dashboard22.tgz` satisfy the remaining dynamic dependencies.
+
+Run from a workspace checkout with Docker and the `psc-sim` image available:
+
+```sh
+sh psc-platform/aarch64/build.sh
+```
+
+Set `PSC_WORKSPACE` when the repository is in a separate worktree and
+`AARCH64_OUT` to choose another ignored output directory. The script caches
+pinned upstream source archives under `out/aarch64-userspace/sources/`.
+
+This is a userspace bootstrap, not a release image. PPSSPP, the full platform
+library set and PowerVR acceleration still have dedicated workstreams.
