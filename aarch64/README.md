@@ -33,3 +33,9 @@ set and PowerVR acceleration still have dedicated workstreams.
 The companion [network and Bluetooth package](net/README.md) builds the
 AArch64 tools needed for Wi-Fi association, DHCP, BlueZ controllers and
 Bluetooth audio.
+
+The [RetroArch package recipe](retroarch/package.sh) creates a deterministic
+`psc-retroarch-aarch64.tar.gz` from the build output. `retroarch/smoke.sh`
+loads the FCEUmm core headlessly, checks the core geometry and executes five
+frames using the AArch64 runtime. Neither the binary package nor the smoke
+test establishes physical PowerVR acceleration on the console.
