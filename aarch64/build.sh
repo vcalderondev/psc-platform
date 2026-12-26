@@ -96,7 +96,7 @@ stage_psx_archive() { # COMMIT
 }
 stage_psx_archive 888b162ca98173f5f5a2e1bf8c12b566d5e709e3
 
-docker run --rm --network none \
+docker run --rm --network none -i \
     -v "$WS:/work:ro" -v "$HERE:/recipe:ro" -v "$REPO/retroarch/patches:/patches:ro" -v "$OUT:/out" \
     "$IMAGE" sh -s <<'INSIDE'
 set -eu
