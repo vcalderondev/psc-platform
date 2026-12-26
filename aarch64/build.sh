@@ -59,6 +59,21 @@ for pair in \
     fetch "$url" "$CACHE/$file"
 done
 
+stage_engine_archive() { # NAME COMMIT
+    name=$1
+    commit=$2
+    archive="$CACHE/lpsx-$name-$commit.tar"
+    if [ ! -s "$archive" ]; then
+        git -C "$WS/repos/emulation/lpsx-$name" archive --format=tar "$commit" > "$archive.part"
+        mv -f "$archive.part" "$archive"
+    fi
+}
+
+# These profiles are tied to their exact GCC output basenames and commits.
+stage_engine_archive nes dabd33c28873ded988349a717cff68a8a0a0f679
+stage_engine_archive snes bd609596a143cf0244942a37d031c18896a19a87
+stage_engine_archive n64 53b88bac27493289c62e2c48c1a26d3141c3458d
+
 docker run --rm --network none \
     -v "$WS:/work:ro" -v "$HERE:/recipe:ro" -v "$REPO/retroarch/patches:/patches:ro" -v "$OUT:/out" \
     "$IMAGE" sh -s <<'INSIDE'
@@ -79,7 +94,36 @@ copy_tree() { mkdir -p "$2"; tar -C "$1" --exclude=.git --exclude=out -cf - . | 
 copy_tree /work/repos/core/lpsx-play /tmp/build/lpsx-play
 (cd /tmp/build/lpsx-play && make -B out/lpsx-play) >/tmp/lpsx-play.log 2>&1
 cp /tmp/build/lpsx-play/out/lpsx-play /out/bin/lpsx-play
-for id in nes snes gba md n64; do
+
+mkdir -p /tmp/build/lpsx-nes /tmp/build/lpsx-snes /tmp/build/lpsx-n64
+tar -xf /out/sources/lpsx-nes-dabd33c28873ded988349a717cff68a8a0a0f679.tar -C /tmp/build/lpsx-nes
+tar -xf /out/sources/lpsx-snes-bd609596a143cf0244942a37d031c18896a19a87.tar -C /tmp/build/lpsx-snes
+tar -xf /out/sources/lpsx-n64-53b88bac27493289c62e2c48c1a26d3141c3458d.tar -C /tmp/build/lpsx-n64
+
+(cd /tmp/build/lpsx-nes && mkdir -p out/aarch64 && \
+    gcc -O2 -flto -g -fPIC -fvisibility=hidden -std=gnu99 -I/work/repos/core/lpsx-play/include \
+        src/cpu.c src/cpu_watch.c src/ppu.c src/apu.c src/mapper.c src/audio_ext.c \
+        src/nes.c src/vs.c src/fds.c src/epsm.c src/boards_*.c -shared \
+        -fprofile-use="$PWD/pgo/aarch64" -fprofile-prefix-path="$PWD" \
+        -fprofile-correction -Werror=missing-profile -Wno-error=coverage-mismatch \
+        -o out/aarch64/lpsx-nes.so -lm) >/tmp/lpsx-nes.log 2>&1
+aarch64-linux-gnu-strip -o /out/lib/lpsx/engines/lpsx-nes.so /tmp/build/lpsx-nes/out/aarch64/lpsx-nes.so
+
+(cd /tmp/build/lpsx-snes && mkdir -p out/aarch64 && \
+    gcc -O2 -flto -g -fPIC -fvisibility=hidden -std=gnu99 -I/work/repos/core/lpsx-play/include \
+        src/cpu.c src/bus.c src/ppu.c src/spc.c src/dsp.c src/sa1.c src/chips.c \
+        src/sdd1.c src/spc7110.c src/gsu.c src/necdsp.c src/cx4.c src/st018.c \
+        src/bsx.c src/gb.c src/sgb.c src/input.c src/snes.c -shared \
+        -fprofile-use="$PWD/pgo/aarch64" -fprofile-prefix-path="$PWD" \
+        -fprofile-correction -Werror=missing-profile -Wno-error=coverage-mismatch \
+        -o out/aarch64/lpsx-snes.so -lm) >/tmp/lpsx-snes.log 2>&1
+aarch64-linux-gnu-strip -o /out/lib/lpsx/engines/lpsx-snes.so /tmp/build/lpsx-snes/out/aarch64/lpsx-snes.so
+
+(cd /tmp/build/lpsx-n64 && LPSX_N64_NO_DOCKER=1 PGO=use \
+    LPSX_PLAY=/work/repos/core/lpsx-play sh build-aarch64.sh) >/tmp/lpsx-n64.log 2>&1
+aarch64-linux-gnu-strip -o /out/lib/lpsx/engines/lpsx-n64.so /tmp/build/lpsx-n64/out/aarch64/lpsx-n64.so
+
+for id in gba md; do
     copy_tree "/work/repos/emulation/lpsx-$id" "/tmp/build/lpsx-$id"
     (cd "/tmp/build/lpsx-$id" && LPSX_PLAY=/work/repos/core/lpsx-play make -B "out/lpsx-$id.so") >"/tmp/lpsx-$id.log" 2>&1
     aarch64-linux-gnu-strip -o "/out/lib/lpsx/engines/lpsx-$id.so" "/tmp/build/lpsx-$id/out/lpsx-$id.so"

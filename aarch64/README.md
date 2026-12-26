@@ -15,7 +15,9 @@ The current bootstrap covers:
 
 The output layout is `bin/`, `lib/lpsx/engines/`, `lib/libretro/` and a
 `lib/runtime/libudev.so.1` needed by RetroArch. The existing AArch64 libraries
-in `v25/dashboard22.tgz` satisfy the remaining dynamic dependencies.
+in `v25/dashboard22.tgz` satisfy the remaining dynamic dependencies. NES, SNES
+and N64 build from pinned commits with their validated AArch64 PGO profiles.
+The NES and SNES builds fail if GCC cannot load an expected profile.
 
 Run from a workspace checkout with Docker and the `psc-sim` image available:
 
