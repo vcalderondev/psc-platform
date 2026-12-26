@@ -72,6 +72,7 @@ stage_engine_archive() { # NAME COMMIT
 # These profiles are tied to their exact GCC output basenames and commits.
 stage_engine_archive nes dabd33c28873ded988349a717cff68a8a0a0f679
 stage_engine_archive snes bd609596a143cf0244942a37d031c18896a19a87
+stage_engine_archive gba 69190023834d3177a08d599b1190cc0910070af4
 stage_engine_archive n64 53b88bac27493289c62e2c48c1a26d3141c3458d
 
 docker run --rm --network none \
@@ -95,9 +96,10 @@ copy_tree /work/repos/core/lpsx-play /tmp/build/lpsx-play
 (cd /tmp/build/lpsx-play && make -B out/lpsx-play) >/tmp/lpsx-play.log 2>&1
 cp /tmp/build/lpsx-play/out/lpsx-play /out/bin/lpsx-play
 
-mkdir -p /tmp/build/lpsx-nes /tmp/build/lpsx-snes /tmp/build/lpsx-n64
+mkdir -p /tmp/build/lpsx-nes /tmp/build/lpsx-snes /tmp/build/lpsx-gba /tmp/build/lpsx-n64
 tar -xf /out/sources/lpsx-nes-dabd33c28873ded988349a717cff68a8a0a0f679.tar -C /tmp/build/lpsx-nes
 tar -xf /out/sources/lpsx-snes-bd609596a143cf0244942a37d031c18896a19a87.tar -C /tmp/build/lpsx-snes
+tar -xf /out/sources/lpsx-gba-69190023834d3177a08d599b1190cc0910070af4.tar -C /tmp/build/lpsx-gba
 tar -xf /out/sources/lpsx-n64-53b88bac27493289c62e2c48c1a26d3141c3458d.tar -C /tmp/build/lpsx-n64
 
 (cd /tmp/build/lpsx-nes && mkdir -p out/aarch64 && \
@@ -119,11 +121,20 @@ aarch64-linux-gnu-strip -o /out/lib/lpsx/engines/lpsx-nes.so /tmp/build/lpsx-nes
         -o out/aarch64/lpsx-snes.so -lm) >/tmp/lpsx-snes.log 2>&1
 aarch64-linux-gnu-strip -o /out/lib/lpsx/engines/lpsx-snes.so /tmp/build/lpsx-snes/out/aarch64/lpsx-snes.so
 
+(cd /tmp/build/lpsx-gba && mkdir -p out/aarch64 && \
+    gcc -O2 -flto -g -fno-tree-slp-vectorize -fPIC -fvisibility=hidden -std=gnu99 \
+        -I/work/repos/core/lpsx-play/include src/cpu.c src/bus.c src/ppu.c src/apu.c \
+        src/bios.c src/bios_sound.c src/bios_mplay.c src/gba.c -shared \
+        -fprofile-use="$PWD/pgo/aarch64" -fprofile-prefix-path="$PWD" \
+        -fprofile-correction -Werror=missing-profile -Wno-error=coverage-mismatch \
+        -o out/aarch64/lpsx-gba.so -lm) >/tmp/lpsx-gba.log 2>&1
+aarch64-linux-gnu-strip -o /out/lib/lpsx/engines/lpsx-gba.so /tmp/build/lpsx-gba/out/aarch64/lpsx-gba.so
+
 (cd /tmp/build/lpsx-n64 && LPSX_N64_NO_DOCKER=1 PGO=use \
     LPSX_PLAY=/work/repos/core/lpsx-play sh build-aarch64.sh) >/tmp/lpsx-n64.log 2>&1
 aarch64-linux-gnu-strip -o /out/lib/lpsx/engines/lpsx-n64.so /tmp/build/lpsx-n64/out/aarch64/lpsx-n64.so
 
-for id in gba md; do
+for id in md; do
     copy_tree "/work/repos/emulation/lpsx-$id" "/tmp/build/lpsx-$id"
     (cd "/tmp/build/lpsx-$id" && LPSX_PLAY=/work/repos/core/lpsx-play make -B "out/lpsx-$id.so") >"/tmp/lpsx-$id.log" 2>&1
     aarch64-linux-gnu-strip -o "/out/lib/lpsx/engines/lpsx-$id.so" "/tmp/build/lpsx-$id/out/lpsx-$id.so"
