@@ -70,7 +70,7 @@ stage_engine_archive() { # NAME COMMIT
 }
 
 # These profiles are tied to their exact GCC output basenames and commits.
-stage_engine_archive nes dabd33c28873ded988349a717cff68a8a0a0f679
+stage_engine_archive nes d13c2b65130358c9a0a7c02d99cbdb75646f0cc1
 stage_engine_archive snes 92a1c12c038ab89093a88056e834328b9004e69b
 stage_engine_archive gba 69190023834d3177a08d599b1190cc0910070af4
 stage_engine_archive n64 53b88bac27493289c62e2c48c1a26d3141c3458d
@@ -118,7 +118,7 @@ copy_tree /work/repos/core/lpsx-play /tmp/build/lpsx-play
 cp /tmp/build/lpsx-play/out/lpsx-play /out/bin/lpsx-play
 
 mkdir -p /tmp/build/lpsx-nes /tmp/build/lpsx-snes /tmp/build/lpsx-gba /tmp/build/lpsx-n64
-tar -xf /out/sources/lpsx-nes-dabd33c28873ded988349a717cff68a8a0a0f679.tar -C /tmp/build/lpsx-nes
+tar -xf /out/sources/lpsx-nes-d13c2b65130358c9a0a7c02d99cbdb75646f0cc1.tar -C /tmp/build/lpsx-nes
 tar -xf /out/sources/lpsx-snes-92a1c12c038ab89093a88056e834328b9004e69b.tar -C /tmp/build/lpsx-snes
 tar -xf /out/sources/lpsx-gba-69190023834d3177a08d599b1190cc0910070af4.tar -C /tmp/build/lpsx-gba
 tar -xf /out/sources/lpsx-n64-53b88bac27493289c62e2c48c1a26d3141c3458d.tar -C /tmp/build/lpsx-n64
