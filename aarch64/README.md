@@ -8,7 +8,7 @@ ignored outputs under `out/aarch64-userspace/`.
 The current bootstrap covers:
 
 - the LPSX dashboard and `lpsx-play`;
-- the NES, SNES, GBA, Mega Drive and N64 native cores;
+- the NES, SNES, GBA, Mega Drive, N64 and PlayStation native cores;
 - RetroArch 1.22.2 with the PSC patches, Wayland, EGL/GLES 3.2, KMS and ALSA;
 - libretro FCEUmm, Snes9x, Genesis Plus GX, Gambatte, gpSP, Beetle PCE Fast,
   PCSX-ReARMed, Mupen64Plus-Next, FinalBurn Neo and PPSSPP.
@@ -18,7 +18,8 @@ The output layout is `bin/`, `lib/lpsx/engines/`, `lib/libretro/` and a
 in `v25/dashboard22.tgz` satisfy the remaining dynamic dependencies. NES, SNES,
 GBA and N64 build from pinned commits with their validated AArch64 PGO
 profiles. NES, SNES and GBA builds fail if GCC cannot load an expected
-profile.
+profile. The PlayStation proxy and interpreted runtime build from a pinned
+commit with its runtime exported from the pinned recompiler source.
 
 Run from a workspace checkout with Docker and the `psc-sim` image available:
 

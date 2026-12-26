@@ -75,6 +75,27 @@ stage_engine_archive snes bd609596a143cf0244942a37d031c18896a19a87
 stage_engine_archive gba 69190023834d3177a08d599b1190cc0910070af4
 stage_engine_archive n64 53b88bac27493289c62e2c48c1a26d3141c3458d
 
+stage_psx_archive() { # COMMIT
+    commit=$1
+    archive="$CACHE/lpsx-psx-$commit.tar"
+    if [ ! -s "$archive" ]; then
+        work=$(mktemp -d "$CACHE/lpsx-psx.XXXXXX")
+        git -C "$WS/repos/emulation/lpsx-psx" archive --format=tar "$commit" | tar -x -C "$work"
+        runtime_commit=$(git -C "$WS/repos/emulation/lpsx-psx" show "$commit:runtime.lock")
+        runtime="$work/build/runtime-$(printf '%.12s' "$runtime_commit")"
+        mkdir -p "$runtime" "$work/build/game/build/cache/src"
+        git -C "$WS/repos/tooling/psx-recompiler" archive "$runtime_commit" runtime |
+            tar -x -C "$runtime" --strip-components=1
+        touch "$runtime/.exported"
+        cp "$work"/generic/* "$work"/shared/* "$work/build/game/build/cache/src/"
+        touch "$work/build/game/build/cache/src/.stamp"
+        (cd "$work" && tar --no-xattrs -cf - .) > "$archive.part"
+        mv -f "$archive.part" "$archive"
+        rm -rf "$work"
+    fi
+}
+stage_psx_archive 888b162ca98173f5f5a2e1bf8c12b566d5e709e3
+
 docker run --rm --network none \
     -v "$WS:/work:ro" -v "$HERE:/recipe:ro" -v "$REPO/retroarch/patches:/patches:ro" -v "$OUT:/out" \
     "$IMAGE" sh -s <<'INSIDE'
@@ -133,6 +154,18 @@ aarch64-linux-gnu-strip -o /out/lib/lpsx/engines/lpsx-gba.so /tmp/build/lpsx-gba
 (cd /tmp/build/lpsx-n64 && LPSX_N64_NO_DOCKER=1 PGO=use \
     LPSX_PLAY=/work/repos/core/lpsx-play sh build-aarch64.sh) >/tmp/lpsx-n64.log 2>&1
 aarch64-linux-gnu-strip -o /out/lib/lpsx/engines/lpsx-n64.so /tmp/build/lpsx-n64/out/aarch64/lpsx-n64.so
+
+mkdir -p /tmp/build/lpsx-psx
+tar -xf /out/sources/lpsx-psx-888b162ca98173f5f5a2e1bf8c12b566d5e709e3.tar -C /tmp/build/lpsx-psx
+(cd /tmp/build/lpsx-psx && \
+    make JOBS=4 OUT=out/aarch64-linux TAG=aarch64-linux CC=gcc OPT="-O2 -g" \
+        LPSX_PLAY=/work/repos/core/lpsx-play \
+        out/aarch64-linux/lpsx-psx.so out/aarch64-linux/psx-emulator.so) >/tmp/lpsx-psx.log 2>&1
+for file in lpsx-psx.so psx-emulator.so; do
+    readelf -h "/tmp/build/lpsx-psx/out/aarch64-linux/$file" | grep -q "Machine:.*AArch64"
+    nm -D --defined-only "/tmp/build/lpsx-psx/out/aarch64-linux/$file" | grep -q lpx_core_get
+    aarch64-linux-gnu-strip -o "/out/lib/lpsx/engines/$file" "/tmp/build/lpsx-psx/out/aarch64-linux/$file"
+done
 
 for id in md; do
     copy_tree "/work/repos/emulation/lpsx-$id" "/tmp/build/lpsx-$id"
