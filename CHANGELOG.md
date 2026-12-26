@@ -5,6 +5,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [SemVer](http
 
 ## [Unreleased]
 
+### Added
+- AArch64 libretro validation suite under `aarch64/retroarch/test/`: a libretro
+  state/replay harness, generators for owned synthetic fixtures, pinned hashes
+  and provenance for the two third-party fixtures, an expected-result manifest,
+  and a runner for all ten ARM64 cores in `psc-sim`. The runner extracts the
+  packaged PPSSPP assets under `/tmp/system/PPSSPP` and allocates 256 MiB of
+  `/dev/shm`; Mupen64Plus-Next and PPSSPP use Mesa llvmpipe GLES 3. The recorded
+  matrix passes all ten state/replay checks and explicitly remains a host-only
+  validation rather than Rockman GPU or performance evidence.
+
 ## [2.11.1] - 2026-12-08
 
 The platform follows the product's rename to LPSX.

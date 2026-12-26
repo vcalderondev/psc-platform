@@ -19,6 +19,7 @@ build artefacts; it has no frontend logic of its own.
 | `kernel/otg/` | the rear micro-USB port as a USB host: `psc-otg.ko` (loaded from RAM on the stock kernel: Bluetooth adapters, hubs and sticks on a powered OTG adapter there) and LPSX's rear-boot kernel for BOOTIMG1 (Sony's kernel and config plus the built-in `psc_boot_host`, so the console boots a stick on that port; packed into Sony's own FIT image) | `out/kernel-otg/psc-otg.ko`, `out/kernel-otg/BOOTIMG1-lpsx-otg.img` |
 | `aarch64/` | Linux 7.4 AArch64 userspace bootstrap: LPSX, `lpsx-play`, native engines, patched RetroArch and libretro cores, built with the native ARM64 `psc-sim` toolchain | `out/aarch64-userspace/` |
 | `aarch64/net/` | Self-contained AArch64 Wi-Fi and Bluetooth userspace: wpa_supplicant, iw, rfkill, BusyBox, BlueZ, bluez-alsa, D-Bus policies and runtime closure | `out/aarch64-net/psc-net-aarch64.tar.gz` |
+| `aarch64/retroarch/test/` | ARM64 libretro state/replay validator: synthetic and redistributable fixture generator with pinned hashes, a libretro harness, ten-core expected-result manifest and Mesa GLES/llvmpipe runner for hardware-rendered cores | `aarch64/retroarch/test/out/results/` |
 
 ## Use
 
@@ -35,6 +36,8 @@ PSC_STOCK_BOOTIMG=<BOOTIMG2 dump> sh psc-platform/kernel/build-otg-kernel.sh   #
 sh psc-platform/boot/build-payload.sh --pack-only         # unsigned boot payload (+ modules)
 sh psc-platform/aarch64/build.sh                           # Linux 7.4 AArch64 userspace bootstrap
 sh psc-platform/aarch64/net/build.sh                       # AArch64 Wi-Fi/Bluetooth userspace
+PSC_WORKSPACE="$PWD" sh psc-platform/aarch64/retroarch/test/prepare-fixtures.sh  # legal validation fixtures
+sh psc-platform/aarch64/retroarch/test/run-matrix.sh        # ARM64 libretro state/replay matrix
 ```
 
 RetroArch's gate checks it against the console with the compositor package overlaid

@@ -50,3 +50,10 @@ The [RetroArch package recipe](retroarch/package.sh) creates a deterministic
 loads the FCEUmm core headlessly, checks the core geometry and executes five
 frames using the AArch64 runtime. Neither the binary package nor the smoke
 test establishes physical PowerVR acceleration on the console.
+
+The [libretro validation suite](retroarch/test/README.md) recreates legal
+content fixtures with pinned SHA-256 hashes and runs all ten ARM64 cores
+through serialization, 40-frame replay and state-restore checks in `psc-sim`.
+Mupen64Plus-Next and PPSSPP use surfaceless Mesa GLES 3 on llvmpipe. These
+checks cover core execution and state replay on the host; physical PowerVR
+rendering, input and console performance remain console validation work.
