@@ -20,6 +20,9 @@ GBA and N64 build from pinned commits with their validated AArch64 PGO
 profiles. NES, SNES and GBA builds fail if GCC cannot load an expected
 profile. The PlayStation proxy and interpreted runtime build from a pinned
 commit with its runtime exported from the pinned recompiler source.
+PPSSPP assets are packaged under `share/retroarch/ppsspp-assets.tar.gz`.
+Set `AARCH64_NET_TGZ` to the companion network package to stage it at
+`share/aarch64/psc-net-aarch64.tar.gz` for USB layer assembly.
 
 Run from a workspace checkout with Docker and the `psc-sim` image available:
 

@@ -236,11 +236,22 @@ cmake /out/sources/ppsspp-src -G Ninja -B /tmp/ppsspp-build -DCMAKE_BUILD_TYPE=R
   -DUSE_CCACHE=OFF -DHEADLESS=OFF -DUNITTEST=OFF -DATLAS_TOOL=OFF >/tmp/ppsspp-cmake.log 2>&1
 ninja -C /tmp/ppsspp-build -j"${JOBS:-4}" ppsspp_libretro >/tmp/ppsspp-build.log 2>&1
 aarch64-linux-gnu-strip -o /out/lib/libretro/ppsspp_libretro.so /tmp/ppsspp-build/lib/ppsspp_libretro.so
+rm -rf /tmp/ppsspp-assets
+mkdir -p /tmp/ppsspp-assets/PPSSPP /out/share/retroarch
+cp -a /out/sources/ppsspp-src/assets/. /tmp/ppsspp-assets/PPSSPP/
+rm -rf /tmp/ppsspp-assets/PPSSPP/debugger
+tar --sort=name --mtime="@0" --owner=0 --group=0 --numeric-owner \
+    -C /tmp/ppsspp-assets -cf - PPSSPP | gzip -n -9 > /out/share/retroarch/ppsspp-assets.tar.gz
 '
 
 find "$OUT/bin" "$OUT/lib" -type f -exec file {} \; > "$OUT/ARCHITECTURE.txt"
 if grep -v 'ARM aarch64' "$OUT/ARCHITECTURE.txt" >/dev/null; then
     echo "non-AArch64 output found" >&2
     exit 1
+fi
+if [ -n "${AARCH64_NET_TGZ:-}" ]; then
+    [ -s "$AARCH64_NET_TGZ" ] || { echo "missing network package: $AARCH64_NET_TGZ" >&2; exit 2; }
+    mkdir -p "$OUT/share/aarch64"
+    cp "$AARCH64_NET_TGZ" "$OUT/share/aarch64/psc-net-aarch64.tar.gz"
 fi
 echo "AArch64 userspace built in $OUT"
