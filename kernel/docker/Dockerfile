@@ -11,7 +11,7 @@ COPY ca/ /tmp/ca/
 RUN if [ -s /tmp/ca/host-ca.pem ]; then mkdir -p /etc/ssl/certs && cp /tmp/ca/host-ca.pem /etc/ssl/certs/ca-certificates.crt; \
       sed -i "s|http://deb.debian.org|https://deb.debian.org|g" /etc/apt/sources.list.d/debian.sources; fi \
  && apt-get update && apt-get install -y --no-install-recommends \
-      make bc bison flex perl python3 xz-utils lz4 u-boot-tools kmod file gcc libc6-dev libmpc3 libgmp10 \
+      make bc bison flex perl python3 xz-utils lz4 u-boot-tools kmod file gcc libc6-dev libmpc3 libgmp10 patch \
       wget ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 ARG A=https://archive.debian.org/debian

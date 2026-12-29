@@ -1,0 +1,202 @@
+--- a/drivers/misc/mediatek/usb20/musb_host.c
++++ b/drivers/misc/mediatek/usb20/musb_host.c
+@@ -2867,6 +2867,36 @@
+ 	hcd->state = HC_STATE_HALT;
+ }
+ 
++/* Sony requests system sleep even before mounting the boot stick. */
++static void psc_suspend_active_port(struct musb *musb)
++{
++	unsigned long flags;
++	const u32 ready = USB_PORT_STAT_CONNECTION | USB_PORT_STAT_ENABLE;
++	u32 port;
++	u8 power;
++
++	spin_lock_irqsave(&musb->lock, flags);
++	port = musb->port1_status;
++	if (!is_host_active(musb) || !musb->power)
++		goto out;
++
++	power = musb_readb(musb->mregs, MUSB_POWER);
++	pr_info("psc_usb: suspend state=%s active=%d port=%08x power=%02x devctl=%02x\n",
++		otg_state_string(musb->xceiv->otg->state), musb->is_active,
++		port, power, musb_readb(musb->mregs, MUSB_DEVCTL));
++	if (musb->xceiv->otg->state == OTG_STATE_A_HOST &&
++	    musb->is_active && !musb->xceiv->otg->host->b_hnp_enable &&
++	    (port & ready) == ready &&
++	    !(port & (USB_PORT_STAT_RESET | USB_PORT_STAT_SUSPEND |
++		      MUSB_PORT_STAT_RESUME)) &&
++	    !(power & (MUSB_POWER_RESET | MUSB_POWER_RESUME | MUSB_POWER_SUSPENDM))) {
++		musb_port_suspend(musb, true);
++		pr_info("psc_usb: suspended active rear port, active=%d\n", musb->is_active);
++	}
++out:
++	spin_unlock_irqrestore(&musb->lock, flags);
++}
++
+ static int musb_bus_suspend(struct usb_hcd *hcd)
+ {
+ 	struct musb *musb = hcd_to_musb(hcd);
+@@ -2874,6 +2904,9 @@
+ 
+ 	if (!is_host_active(musb))
+ 		return 0;
++
++	if (!HCD_AUTO_SUSPEND(hcd))
++		psc_suspend_active_port(musb);
+ 
+ 	switch (musb->xceiv->otg->state) {
+ 	case OTG_STATE_A_SUSPEND:
+--- a/drivers/misc/mediatek/usb20/musb_host.h
++++ b/drivers/misc/mediatek/usb20/musb_host.h
+@@ -85,6 +85,8 @@
+ void musb_h_pre_disable(struct musb *musb);
+ 
+ extern void musb_root_disconnect(struct musb *musb);
++extern void musb_port_suspend(struct musb *musb, bool do_suspend);
++extern void psc_restore_boot_host(struct musb *musb);
+ 
+ struct usb_hcd;
+ 
+--- a/drivers/misc/mediatek/usb20/musb_core.c
++++ b/drivers/misc/mediatek/usb20/musb_core.c
+@@ -2897,7 +2897,15 @@
+ 	return 0;
+ }
+ 
++/* PHY setup sleeps. Restore the host before its root hub resumes. */
++static int psc_musb_resume(struct device *dev)
++{
++	psc_restore_boot_host(dev_to_musb(dev));
++	return 0;
++}
++
+ static const struct dev_pm_ops musb_dev_pm_ops = {
++	.resume = psc_musb_resume,
+ 	.suspend_noirq = musb_suspend_noirq,
+ 	.resume_noirq = musb_resume_noirq,
+ };
+--- a/drivers/misc/mediatek/usb20/mt8167/psc_boot_host.c
++++ b/drivers/misc/mediatek/usb20/mt8167/psc_boot_host.c
+@@ -32,12 +32,13 @@
+ 
+ static struct delayed_work boot_host_work;
+ static int tries;
++static struct musb *boot_host;
++
++static void psc_start_host(struct musb *musb, bool resume);
+ 
+ static void psc_boot_host_fn(struct work_struct *w)
+ {
+ 	struct musb *musb = mtk_musb;
+-	unsigned long flags;
+-	u8 devctl;
+ 
+ 	/* the host controller is registered at the end of musb's probe (musb_gadget_setup) */
+ 	if (!musb || !musb_to_hcd(musb) || !musb_to_hcd(musb)->rh_registered) {
+@@ -53,16 +54,43 @@
+ 		return;
+ 	}
+ 
++	psc_start_host(musb, false);
++	boot_host = musb;
++}
++
++void psc_restore_boot_host(struct musb *musb)
++{
++	if (musb != boot_host || !musb->is_host || musb->power)
++		return;
++
++	usb_root_hub_lost_power(musb_to_hcd(musb)->self.root_hub);
++	psc_start_host(musb, true);
++}
++
++static void psc_start_host(struct musb *musb, bool resume)
++{
++	unsigned long flags;
++	u8 devctl;
++
++	down(&musb->musb_lock);
++	if (resume)
++		musb_platform_enable(musb);
+ 	spin_lock_irqsave(&musb->lock, flags);
++	if (resume) {
++		/* Rebuild the connection from the next hardware CONNECT interrupt. */
++		musb->port1_status = USB_PORT_STAT_POWER;
++		musb->xceiv->otg->state = OTG_STATE_A_WAIT_BCON;
++	}
+ 	musb_generic_disable(musb);
+ 	spin_unlock_irqrestore(&musb->lock, flags);
+ 
+-	down(&musb->musb_lock);
+ 	/* first: the connection work (VBUS/charger events) returns while is_host is set */
+ 	musb->is_host = true;
+-	musb_platform_enable(musb);
+-	ep_config_from_table_for_host(musb);
+-	wake_lock(&musb->usb_lock);
++	if (!resume) {
++		musb_platform_enable(musb);
++		ep_config_from_table_for_host(musb);
++		wake_lock(&musb->usb_lock);
++	}
+ 	musb_platform_set_vbus(musb, 1);
+ 	msleep(100);
+ 
+@@ -95,6 +123,9 @@
+ #endif
+ 	up(&musb->musb_lock);
+ 
++	if (resume)
++		pr_info("psc_usb: host restored power=%02x port=%08x\n",
++			musb_readb(musb->mregs, MUSB_POWER), musb->port1_status);
+ 	pr_info("psc_boot_host: USB0 is a host: devctl=0x%02x phy 0x6c=0x%02x 0x6d=0x%02x\n",
+ 		musb_readb(musb->mregs, MUSB_DEVCTL), USBPHY_READ8(0x6c), USBPHY_READ8(0x6d));
+ }
+diff -ruN a/drivers/misc/mediatek/usb20/musb_virthub.c b/drivers/misc/mediatek/usb20/musb_virthub.c
+--- a/drivers/misc/mediatek/usb20/musb_virthub.c	2026-12-29 14:39:24
++++ b/drivers/misc/mediatek/usb20/musb_virthub.c	2026-12-29 14:39:24
+@@ -40,7 +40,7 @@
+ #include "musb_core.h"
+ 
+ 
+-static void musb_port_suspend(struct musb *musb, bool do_suspend)
++void musb_port_suspend(struct musb *musb, bool do_suspend)
+ {
+ 	struct usb_otg *otg = musb->xceiv->otg;
+ 	u8 power;
+diff -ruN a/drivers/usb/core/hcd.c b/drivers/usb/core/hcd.c
+--- a/drivers/usb/core/hcd.c	2026-12-29 14:39:24
++++ b/drivers/usb/core/hcd.c	2026-12-29 14:39:24
+@@ -2225,7 +2225,12 @@
+ 	} else {
+ 		clear_bit(HCD_FLAG_RH_RUNNING, &hcd->flags);
+ 		hcd->state = HC_STATE_QUIESCING;
++		if (PMSG_IS_AUTO(msg))
++			set_bit(HCD_FLAG_AUTO_SUSPEND, &hcd->flags);
++		else
++			clear_bit(HCD_FLAG_AUTO_SUSPEND, &hcd->flags);
+ 		status = hcd->driver->bus_suspend(hcd);
++		clear_bit(HCD_FLAG_AUTO_SUSPEND, &hcd->flags);
+ 	}
+ 	if (status == 0) {
+ 		usb_set_device_state(rhdev, USB_STATE_SUSPENDED);
+diff -ruN a/include/linux/usb/hcd.h b/include/linux/usb/hcd.h
+--- a/include/linux/usb/hcd.h	2026-12-29 14:39:24
++++ b/include/linux/usb/hcd.h	2026-12-29 14:39:24
+@@ -116,6 +116,7 @@
+ #define HCD_FLAG_DEAD			6	/* controller has died? */
+ #define HCD_FLAG_INTF_AUTHORIZED	7	/* authorize interfaces? */
+ #define HCD_FLAG_DEV_AUTHORIZED		8	/* authorize devices? */
++#define HCD_FLAG_AUTO_SUSPEND		9	/* runtime autosuspend, not system suspend? */
+ 
+ 	/* The flags can be tested using these macros; they are likely to
+ 	 * be slightly faster than test_bit().
+@@ -142,6 +143,8 @@
+ 	 */
+ #define HCD_DEV_AUTHORIZED(hcd) \
+ 	((hcd)->flags & (1U << HCD_FLAG_DEV_AUTHORIZED))
++#define HCD_AUTO_SUSPEND(hcd) \
++	((hcd)->flags & (1U << HCD_FLAG_AUTO_SUSPEND))
+ 
+ 	/* Flags that get set only during HCD registration or removal. */
+ 	unsigned		rh_registered:1;/* is root hub registered? */

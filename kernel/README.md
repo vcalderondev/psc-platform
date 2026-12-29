@@ -52,13 +52,16 @@ PSC_STOCK_BOOTIMG=<BOOTIMG2 dump> sh psc-platform/kernel/build-otg-kernel.sh  # 
 - **Rear-boot kernel** (`otg/psc_boot_host.c`, built in): the same switch from a work item
   once musb has registered its host controller (not `is_ready`, which the driver sets only
   when a USB gadget pulls up), so Sony's `usb_watch` finds a LPSX stick on the rear port
-  at boot. Sony's defconfig unchanged; `uname -v` is the stock one, so modules built for
+  at boot. The same image includes `otg/musb-suspend-guarded.patch` to suspend
+  an active rear USB host during system sleep without changing runtime autosuspend.
+  Run `python3 kernel/test-guarded-suspend.py` to check the port conditions.
+  Sony's defconfig unchanged; `uname -v` is the stock one, so modules built for
   the stock kernel keep loading (`/proc/version` says `lumen@psc-platform`, kept from before the rename: the build user is part of the console-checked image). Packed by
   `otg/fit-replace-kernel.py` into Sony's FIT image (only the kernel data, its sha256 and
   the timestamp change), lz4 with the 4-byte size trailer the bootloader needs, padded to
   8 MiB. `build-otg-kernel.sh` checks config, exports, `uname -v`, the device tree byte for
   byte, the lz4 frame and trailer, the FIT hash and the size. LPSX writes it with
-  `kernel.sh patch` (Settings, System, Boot from the rear port), which pins its md5.
+  `kernel.sh patch` (Settings, System, Kernel patches, Boot from the rear port), which pins its md5.
 
 Output: `out/kernel-otg/{psc-otg.ko,check-module.txt,BOOTIMG1-lpsx-otg.img,.md5,check.txt}`
 (git-ignored). The image is reproducible: its FIT timestamp is pinned, and the build fails

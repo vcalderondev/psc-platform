@@ -5,6 +5,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [SemVer](http
 
 ## [Unreleased]
 
+## [2.12.2] - 2026-12-29
+
+### Fixed
+- The rear-boot image suspends an active USB host during system sleep so
+  a connected OTG device can stay attached without waking the console
+  immediately. Runtime autosuspend keeps its existing behavior.
+- To get this fix, install the updated rear-boot kernel through LPSX
+  Settings → System → Kernel patches. Updating the USB files alone leaves
+  the installed kernel unchanged.
+
 ## [2.12.1] - 2026-12-24
 
 ### Fixed

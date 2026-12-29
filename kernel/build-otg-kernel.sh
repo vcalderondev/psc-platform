@@ -7,7 +7,7 @@
 #   CHECK_ONLY=1 ... re-runs only the checks
 #
 # Same pinned source, toolchain and flags as build-modules.sh, Sony's defconfig unchanged: the
-# only change to the tree is one built-in file in drivers/misc/mediatek/usb20/mt8167/. The
+# changes add the built-in host switch and guard MUSB system suspend. The
 # kernel answers `uname -v` exactly like the stock one ("#1 SMP PREEMPT Sun Sep 9 15:21:14 UTC
 # 2018", KBUILD_BUILD_TIMESTAMP/VERSION), so LPSX keeps loading its stock-kernel modules
 # (they need the same ABI: same config, same exports, checked below). /proc/version tells it
@@ -43,7 +43,7 @@ UNAME_V_DATE="Sun Sep 9 15:21:14 UTC 2018"
 # console), so the same source gives the same bytes, and LPSX's kernel.sh pins this md5.
 # A change to the kernel changes it: rebuild, check on a console, then update both.
 FIT_TIMESTAMP="${FIT_TIMESTAMP:-1796414827}"
-PATCH_MD5="${PATCH_MD5:-421d4908595c21577e3d4a6e3ca4f357}"
+PATCH_MD5="${PATCH_MD5:-2eaa53c2a77185e32c860fed2dbe0f77}"
 TGZ=$(ls "$SRC_DIR"/cache/linux-sony-psclassic-*.tar.gz 2>/dev/null | head -1)
 [ -s "$TGZ" ] && [ -f "$SRC_DIR/Module.symvers" ] && docker image inspect "$IMAGE" >/dev/null 2>&1 \
   || { echo "run build-modules.sh first (source, image, stock-config build)"; exit 2; }
@@ -60,6 +60,7 @@ docker run --rm --network none -v "$TGZ":/src.tgz:ro -v "$OUT":/out -v "$HERE/ot
   D=drivers/misc/mediatek/usb20/mt8167
   cp /otg/psc_boot_host.c $D/
   echo "obj-\$(CONFIG_USB_MTK_HDRC) += psc_boot_host.o" >> $D/Makefile
+  patch -p1 < /otg/musb-suspend-guarded.patch
   M="make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- HOSTCFLAGS=-fcommon O=/o KCFLAGS=-fno-PIE KAFLAGS=-fno-PIE"
   export KBUILD_BUILD_TIMESTAMP="$UNAME_V_DATE" KBUILD_BUILD_VERSION=1 KBUILD_BUILD_USER=lumen KBUILD_BUILD_HOST=psc-platform
   $M aiv8167_rockman_emmc_defconfig > /out/build-kernel.log 2>&1
