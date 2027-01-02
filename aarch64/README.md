@@ -9,7 +9,8 @@ The current bootstrap covers:
 
 - the LPSX dashboard and `lpsx-play`;
 - the NES, SNES, GBA, Mega Drive, N64 and PlayStation native cores;
-- RetroArch 1.22.2 with the PSC patches, Wayland, EGL/GLES 3.2, KMS and ALSA;
+- RetroArch 1.22.2 with the PSC patches, Wayland, EGL/GLES 3.2, KMS, ALSA
+  and an optional Rockman PowerVR presentation driver for software cores;
 - libretro FCEUmm, Snes9x, Genesis Plus GX, Gambatte, gpSP, Beetle PCE Fast,
   PCSX-ReARMed, Mupen64Plus-Next, FinalBurn Neo and PPSSPP.
 
@@ -50,6 +51,20 @@ The [RetroArch package recipe](retroarch/package.sh) creates a deterministic
 loads the FCEUmm core headlessly, checks the core geometry and executes five
 frames using the AArch64 runtime. Neither the binary package nor the smoke
 test establishes physical PowerVR acceleration on the console.
+
+For the Rockman driver, start the ARM32 PowerVR worker at 1280×720 and
+put the AArch64 `librockman_present.so` on the dynamic library path. Select
+`video_driver = "rockman"` and `menu_driver = "rgui"` in a RetroArch
+configuration. Set `ROCKMAN_GPU_SOCKET` to the worker socket and
+`ROCKMAN_PRESENT_KMS_STRICT=1` to require KMS page-flip completion on
+each frame. The console test also uses `video_threaded = "false"`.
+The driver uploads RGB565 or XRGB8888 software-core frames for GPU scaling
+and can show the RGUI texture as a full-screen surface. RetroArch selects
+its OpenGL driver when a core requests a GLES hardware-rendering context.
+
+For an automated test with no attached input devices, set `input_driver`
+and `input_joypad_driver` to `"null"`. To run an RGUI input fixture, set
+`input_joypad_driver = "test"` and give `test_input_file_joypad` its path.
 
 The [libretro validation suite](retroarch/test/README.md) recreates legal
 content fixtures with pinned SHA-256 hashes and runs all ten ARM64 cores

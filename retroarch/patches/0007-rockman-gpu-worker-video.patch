@@ -1,0 +1,232 @@
+--- a/Makefile.common
++++ b/Makefile.common
+@@ -1497,6 +1497,12 @@
+    OBJ += gfx/drivers/network_gfx.o
+ endif
+
++ifeq ($(HAVE_ROCKMAN), 1)
++   DEFINES += -DHAVE_ROCKMAN
++   OBJ += gfx/drivers/rockman_gfx.o
++   LIBS += -ldl
++endif
++
+ ifeq ($(HAVE_PLAIN_DRM), 1)
+    OBJ += gfx/drivers/drm_gfx.o
+    ifneq ($(HAVE_LAKKA), 1)
+--- a/gfx/video_driver.c
++++ b/gfx/video_driver.c
+@@ -437,6 +437,9 @@
+ #endif
+ #ifdef HAVE_SUNXI
+    &video_sunxi,
++#endif
++#ifdef HAVE_ROCKMAN
++   &video_rockman,
+ #endif
+ #ifdef HAVE_PLAIN_DRM
+    &video_drm,
+--- a/gfx/video_driver.h
++++ b/gfx/video_driver.h
+@@ -1357,6 +1357,7 @@
+ extern video_driver_t video_exynos;
+ extern video_driver_t video_dispmanx;
+ extern video_driver_t video_sunxi;
++extern video_driver_t video_rockman;
+ extern video_driver_t video_drm;
+ extern video_driver_t video_xshm;
+ extern video_driver_t video_caca;
+--- /dev/null
++++ b/gfx/drivers/rockman_gfx.c
+@@ -0,0 +1,192 @@
++/* Software-core frame upload to the Rockman PowerVR presentation worker. */
++#include <dlfcn.h>
++#include <libdrm/drm_fourcc.h>
++#include <stdlib.h>
++#include <string.h>
++
++#ifdef HAVE_CONFIG_H
++#include "../../config.h"
++#endif
++
++#include "../../verbosity.h"
++#include "../video_driver.h"
++
++struct rockman_video
++{
++   void *library;
++   void *present;
++   void (*destroy)(void *);
++   int (*submit)(void *, const void *, uint32_t, uint32_t, uint32_t, uint32_t, float);
++   uint32_t *menu;
++   size_t menu_capacity;
++   unsigned menu_width;
++   unsigned menu_height;
++   unsigned frames;
++   uint32_t pixel_format;
++   bool menu_active;
++   bool failed;
++};
++
++static void rockman_video_free(void *data)
++{
++   struct rockman_video *video = data;
++   if (video->present)
++   {
++      video->destroy(video->present);
++      RARCH_LOG("[Rockman] Uploaded %u frames.\n", video->frames);
++   }
++   if (video->library)
++      dlclose(video->library);
++   free(video->menu);
++   free(video);
++}
++
++static void *rockman_video_init(const video_info_t *info,
++      input_driver_t **input, void **input_data)
++{
++   void *(*init)(const void *);
++   struct rockman_video *video = calloc(1, sizeof(*video));
++   if (!video)
++      return NULL;
++   if (input && input_data)
++      *input = NULL;
++   video->library = dlopen("librockman_present.so", RTLD_LOCAL | RTLD_NOW);
++   if (video->library)
++   {
++      init = (void *(*)(const void *))dlsym(video->library, "rockman_present_init");
++      video->destroy = (void (*)(void *))dlsym(video->library, "rockman_present_destroy");
++      video->submit = (int (*)(void *, const void *, uint32_t, uint32_t,
++            uint32_t, uint32_t, float))dlsym(video->library, "rockman_present_frame");
++      if (init && video->destroy && video->submit)
++         video->present = init(NULL);
++   }
++   if (!video->present)
++   {
++      RARCH_ERR("[Rockman] Could not initialize the presentation worker.\n");
++      rockman_video_free(video);
++      return NULL;
++   }
++   video->pixel_format = info->rgb32 ? DRM_FORMAT_XRGB8888 : DRM_FORMAT_RGB565;
++   RARCH_LOG("[Rockman] Connected to the presentation worker.\n");
++   return video;
++}
++
++static bool rockman_video_frame(void *data, const void *frame,
++      unsigned width, unsigned height, uint64_t frame_count,
++      unsigned pitch, const char *msg, video_frame_info_t *video_info)
++{
++   struct rockman_video *video = data;
++   uint32_t format = video->pixel_format;
++   if (video->failed)
++      return false;
++   if (video->menu_active && video->menu_width)
++   {
++      frame = video->menu;
++      width = video->menu_width;
++      height = video->menu_height;
++      pitch = width * sizeof(*video->menu);
++      format = DRM_FORMAT_XRGB8888;
++   }
++   /* RetroArch seeds its cache with a 4x4 frame before RGUI supplies a texture. */
++   if (!frame || (width == 4 && height == 4))
++      return true;
++   if (frame == RETRO_HW_FRAME_BUFFER_VALID ||
++       video->submit(video->present, frame, width, height, pitch,
++             format, video_driver_get_aspect_ratio()) != 0)
++   {
++      RARCH_ERR("[Rockman] Could not present software frame %u.\n", video->frames);
++      video->failed = true;
++      return false;
++   }
++   video->frames++;
++   return true;
++}
++
++static void rockman_video_set_nonblock(void *data, bool nonblock,
++      bool adaptive, unsigned interval)
++{
++   /* The worker waits for scanout before reusing either buffer. */
++}
++
++static bool rockman_video_suppress_screensaver(void *data, bool enable)
++{
++   return false;
++}
++
++static bool rockman_video_alive(void *data)
++{
++   const struct rockman_video *video = data;
++   return !video->failed;
++}
++
++static void rockman_video_viewport(void *data, struct video_viewport *viewport)
++{
++   memset(viewport, 0, sizeof(*viewport));
++   viewport->width = viewport->full_width = 1280;
++   viewport->height = viewport->full_height = 720;
++}
++
++static void rockman_menu_frame(void *data, const void *frame, bool rgb32,
++      unsigned width, unsigned height, float alpha)
++{
++   struct rockman_video *video = data;
++   size_t count;
++   if (!frame || width < 16 || height < 16 || width > 1920 || height > 1080)
++      return;
++   count = (size_t)width * height;
++   if (count > video->menu_capacity)
++   {
++      uint32_t *menu = realloc(video->menu, count * sizeof(*menu));
++      if (!menu)
++      {
++         video->menu_width = 0;
++         return;
++      }
++      video->menu = menu;
++      video->menu_capacity = count;
++   }
++   if (rgb32)
++      memcpy(video->menu, frame, count * sizeof(*video->menu));
++   else
++   {
++      const uint16_t *pixels = frame;
++      for (size_t i = 0; i < count; i++)
++      {
++         uint16_t pixel = pixels[i];
++         uint32_t red = ((pixel >> 12) & 15u) * 17u;
++         uint32_t green = ((pixel >> 8) & 15u) * 17u;
++         uint32_t blue = ((pixel >> 4) & 15u) * 17u;
++         video->menu[i] = red << 16 | green << 8 | blue;
++      }
++   }
++   video->menu_width = width;
++   video->menu_height = height;
++}
++
++static void rockman_menu_enable(void *data, bool enable, bool full_screen)
++{
++   struct rockman_video *video = data;
++   video->menu_active = enable;
++}
++
++static void rockman_video_poke(void *data, const video_poke_interface_t **interface)
++{
++   static const video_poke_interface_t poke = {
++      .set_texture_frame = rockman_menu_frame,
++      .set_texture_enable = rockman_menu_enable,
++   };
++   *interface = &poke;
++}
++
++video_driver_t video_rockman = {
++   .init = rockman_video_init,
++   .frame = rockman_video_frame,
++   .set_nonblock_state = rockman_video_set_nonblock,
++   .alive = rockman_video_alive,
++   .focus = rockman_video_alive,
++   .suppress_screensaver = rockman_video_suppress_screensaver,
++   .free = rockman_video_free,
++   .ident = "rockman",
++   .viewport_info = rockman_video_viewport,
++   .poke_interface = rockman_video_poke,
++};

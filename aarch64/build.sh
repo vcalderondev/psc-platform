@@ -194,7 +194,7 @@ for p in /patches/*.patch; do [ -f "$p" ] && patch -d /tmp/ra -p1 < "$p" >/dev/n
       --disable-dbus --disable-tinyalsa --disable-opengl1 --disable-crtswitchres --disable-jack \
       --disable-oss --disable-pipewire --disable-libusb --disable-builtinmbedtls --disable-ssl \
       --disable-cheevos --disable-update_cores --disable-update_assets >/tmp/ra-configure.log 2>&1 && \
-    make -j"${JOBS:-4}" >/tmp/ra-build.log 2>&1)
+    make HAVE_ROCKMAN=1 -j"${JOBS:-4}" >/tmp/ra-build.log 2>&1)
 aarch64-linux-gnu-strip -o /out/bin/retroarch /tmp/ra/retroarch
 cp -L /lib/aarch64-linux-gnu/libudev.so.1 /out/lib/runtime/libudev.so.1
 mkdir -p /tmp/joypad
