@@ -8,6 +8,11 @@ WS="${PSC_WORKSPACE:-$(cd "$REPO/../../.." && pwd)}"
 OUT="${AARCH64_OUT:-$REPO/out/aarch64-userspace}"
 CACHE="$OUT/sources"
 IMAGE="${PSC_SIM_IMAGE:-psc-sim}"
+GBA_AARCH64_PGO="${GBA_AARCH64_PGO:-0}"
+case "$GBA_AARCH64_PGO" in
+    0|1) ;;
+    *) echo "GBA_AARCH64_PGO must be 0 or 1" >&2; exit 2 ;;
+esac
 
 [ -d "$WS/repos/core/lpsx" ] || {
     echo "set PSC_WORKSPACE to the lpsx-workspace checkout" >&2
@@ -97,6 +102,7 @@ stage_psx_archive() { # COMMIT
 stage_psx_archive 888b162ca98173f5f5a2e1bf8c12b566d5e709e3
 
 docker run --rm --network none -i \
+    -e GBA_AARCH64_PGO="$GBA_AARCH64_PGO" \
     -v "$WS:/work:ro" -v "$HERE:/recipe:ro" -v "$REPO/retroarch/patches:/patches:ro" -v "$OUT:/out" \
     "$IMAGE" sh -s <<'INSIDE'
 set -eu
@@ -142,13 +148,22 @@ aarch64-linux-gnu-strip -o /out/lib/lpsx/engines/lpsx-nes.so /tmp/build/lpsx-nes
         -o out/aarch64/lpsx-snes.so -lm) >/tmp/lpsx-snes.log 2>&1
 aarch64-linux-gnu-strip -o /out/lib/lpsx/engines/lpsx-snes.so /tmp/build/lpsx-snes/out/aarch64/lpsx-snes.so
 
-(cd /tmp/build/lpsx-gba && mkdir -p out/aarch64 && \
+# The Cortex-A35 result selects this independently of host-side training.
+(
+    cd /tmp/build/lpsx-gba
+    mkdir -p out/aarch64
+    set --
+    if [ "$GBA_AARCH64_PGO" = 1 ]; then
+        set -- -fprofile-use="$PWD/pgo/aarch64" -fprofile-prefix-path="$PWD" \
+            -fprofile-correction -Werror=missing-profile -Wno-error=coverage-mismatch
+    fi
+    printf 'GBA_AARCH64_PGO=%s SOURCE=8558cc6e21a130a685a520052fddcb9872af6060\n' "$GBA_AARCH64_PGO"
     gcc -O2 -flto -g -fno-tree-slp-vectorize -fPIC -fvisibility=hidden -std=gnu99 \
         -I/work/repos/core/lpsx-play/include src/cpu.c src/bus.c src/ppu.c src/apu.c \
-        src/bios.c src/bios_sound.c src/bios_mplay.c src/gba.c -shared \
-        -fprofile-use="$PWD/pgo/aarch64" -fprofile-prefix-path="$PWD" \
-        -fprofile-correction -Werror=missing-profile -Wno-error=coverage-mismatch \
-        -o out/aarch64/lpsx-gba.so -lm) >/tmp/lpsx-gba.log 2>&1
+        src/bios.c src/bios_sound.c src/bios_mplay.c src/gba.c -shared "$@" \
+        -o out/aarch64/lpsx-gba.so -lm
+) >/tmp/lpsx-gba.log 2>&1 || { cat /tmp/lpsx-gba.log >&2; exit 1; }
+sed -n '/^GBA_AARCH64_PGO=/p' /tmp/lpsx-gba.log
 aarch64-linux-gnu-strip -o /out/lib/lpsx/engines/lpsx-gba.so /tmp/build/lpsx-gba/out/aarch64/lpsx-gba.so
 
 (cd /tmp/build/lpsx-n64 && LPSX_N64_NO_DOCKER=1 PGO=use \

@@ -33,6 +33,11 @@ sh psc-platform/aarch64/build.sh
 Set `PSC_WORKSPACE` when the repository is in a separate worktree and
 `AARCH64_OUT` to choose another ignored output directory. The script caches
 pinned upstream source archives under `out/aarch64-userspace/sources/`.
+The GBA core builds without profile-guided optimization by default. Set
+`GBA_AARCH64_PGO=1` to use the GCC profiles paired with the pinned GBA source.
+The profiling build rejects missing profile data and reports the selected
+mode and source commit.
+
 It writes the clean USB-ready subset to
 `out/aarch64-userspace/release/`; pass that directory as
 `AARCH64_USERS_STAGE` to the USB layer builder. Do not pass the output root
