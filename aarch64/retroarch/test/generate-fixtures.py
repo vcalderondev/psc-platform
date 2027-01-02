@@ -22,6 +22,7 @@ EXPECTED_SHA256 = {
     "tiny.nes": "a3b7f77fd2dc8bb90551c9225fe63b50870527a00e1265dd7100e01b7eff14a2",
     "tiny.sfc": "e6517e72e94826f196e5fb848454ae1c3bea315b4bd24de27e3182d3e78866cd",
     "tiny.md": "4fb93b66e4df936600e2d97a8036f2fde1f1c377c34252474abc4122cc190303",
+    "genesis-tone.md": "a72d805db1dc6821259bd2b3fc5b9008a4a931396f9ac91b4b989e0fc258b1fe",
     "tiny.gb": "33ea650219c05163e9ab640768eaba4801de8fa8b06653fcf9fd28e62dbb4049",
     "greenswap.gba": "2affc479510e625a2eeb087f6c3fb25969e8c3bc32e1490459196f23984607cc",
     "tiny.pce": "5729855af1778947f28dd6965e294eb7f4b9fd62f7ac682e8fba0e5e38c72ade",
@@ -81,13 +82,18 @@ def write_snes(path):
     path.write_bytes(rom)
 
 
-def write_genesis(path):
+def write_genesis(path, tone=False):
     rom = bytearray([0x4E, 0x71] * 32768)  # NOP sled
     rom[0:4] = (0x00FFFFFC).to_bytes(4, "big")  # Initial stack pointer
     rom[4:8] = (0x00000200).to_bytes(4, "big")  # Reset vector
     rom[0x100:0x200] = bytes(256)
     rom[0x100:0x110] = b"SEGA GENESIS    "
-    rom[0x200:0x202] = bytes([0x60, 0xFE])  # BRA -2
+    if tone:
+        # Write the PSG tone frequency and volume, then idle.
+        code = bytes.fromhex("13fc008400c00011 13fc000c00c00011 13fc009300c00011 60fe")
+    else:
+        code = bytes([0x60, 0xFE])  # BRA -2
+    rom[0x200:0x200 + len(code)] = code
     path.write_bytes(rom)
 
 
@@ -188,6 +194,7 @@ def generate_owned(output_dir, gba_source, n64_smoke_script):
     write_nes(output_dir / "tiny.nes")
     write_snes(output_dir / "tiny.sfc")
     write_genesis(output_dir / "tiny.md")
+    write_genesis(output_dir / "genesis-tone.md", tone=True)
     write_game_boy(output_dir / "tiny.gb")
     write_pc_engine(output_dir / "tiny.pce")
     (output_dir / "psx-gpu-fill.exe").write_bytes(build_psx_gpu_fill())

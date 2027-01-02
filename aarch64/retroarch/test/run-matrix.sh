@@ -71,7 +71,11 @@ run_core() {
 
 run_core fceumm 0 /cores/fceumm_libretro.so /fixtures/tiny.nes
 run_core snes9x 0 /cores/snes9x_libretro.so /fixtures/tiny.sfc
+export HARNESS_REQUIRE_AUDIO=1
 run_core genesis_plus_gx 0 /cores/genesis_plus_gx_libretro.so /fixtures/tiny.md
+export HARNESS_REQUIRE_SIGNAL=1
+run_core genesis_plus_gx_tone 0 /cores/genesis_plus_gx_libretro.so /fixtures/genesis-tone.md genesis_plus_gx_audio_filter=low-pass
+unset HARNESS_REQUIRE_AUDIO HARNESS_REQUIRE_SIGNAL
 run_core gambatte 0 /cores/gambatte_libretro.so /fixtures/tiny.gb
 run_core gpsp 0 /cores/gpsp_libretro.so /fixtures/greenswap.gba
 run_core mednafen_pce_fast 0 /cores/mednafen_pce_fast_libretro.so /fixtures/tiny.pce

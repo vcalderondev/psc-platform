@@ -18,6 +18,7 @@ every SHA-256 digest before the matrix runs.
 | `tiny.nes` | Original 16-byte iNES header and 16 KiB PRG NOP/JMP program | `a3b7f77fd2dc8bb90551c9225fe63b50870527a00e1265dd7100e01b7eff14a2` |
 | `tiny.sfc` | Original 32 KiB LoROM NOP/JMP image with `LPSX A64` header | `e6517e72e94826f196e5fb848454ae1c3bea315b4bd24de27e3182d3e78866cd` |
 | `tiny.md` | Original 64 KiB Genesis image with stack/reset vectors and NOP loop | `4fb93b66e4df936600e2d97a8036f2fde1f1c377c34252474abc4122cc190303` |
+| `genesis-tone.md` | Original Genesis program that programs one PSG tone | `a72d805db1dc6821259bd2b3fc5b9008a4a931396f9ac91b4b989e0fc258b1fe` |
 | `tiny.gb` | Original 32 KiB Game Boy image with Nintendo header logo, checksum and loop | `33ea650219c05163e9ab640768eaba4801de8fa8b06653fcf9fd28e62dbb4049` |
 | `tiny.pce` | Original 8 KiB HuCard image with reset vector and JMP loop | `5729855af1778947f28dd6965e294eb7f4b9fd62f7ac682e8fba0e5e38c72ade` |
 | `greenswap.gba` | LPSX's own compiled `lpsx-gba/tests/roms/greenswap.c` fixture | `2affc479510e625a2eeb087f6c3fb25969e8c3bc32e1490459196f23984607cc` |
@@ -81,7 +82,8 @@ and PPSSPP ran on Mesa llvmpipe; the other eight used software framebuffers.
 |---|---|---:|---|---|---|
 | FCEUmm | `tiny.nes` | 21,958 | `906160ac44798a6d` | 31,945 / 31,945 | 256x240 XRGB8888 |
 | Snes9x | `tiny.sfc` | 823,407 | `27a81c693f9d8a6d` | 21,325 / 21,325 | 256x224 RGB565 |
-| Genesis Plus GX | `tiny.md` | 1,036,288 | `866381bed8698a6d` | 29,438 / 29,437 | 256x192 RGB565 |
+| Genesis Plus GX | `tiny.md` | 1,036,288 | `866381bed8698a6d` | 29,438 / 29,438 | 256x192 RGB565 |
+| Genesis Plus GX | `genesis-tone.md` | 1,036,288 | `866381bed8698a6d` | 29,438 / 29,438 | 256x192 RGB565 |
 | Gambatte | `tiny.gb` | 26,882 | `a13db4e3a488959d` | 21,945 / 21,945 | 160x144 RGB565 |
 | gpSP | `greenswap.gba` | 425,984 | `b77a9ae5f9c3ca6d` | 43,890 / 43,890 | 240x160 RGB565 |
 | Beetle PCE Fast | `tiny.pce` | 80,586 | `a69559bc4179366d` | 29,373 / 29,373 | 256x243 RGB565 |
@@ -93,10 +95,10 @@ and PPSSPP ran on Mesa llvmpipe; the other eight used software framebuffers.
 The libretro pixel-format enum is `0RGB1555 = 0`, `XRGB8888 = 1`, and
 `RGB565 = 2`; the software framebuffer digest therefore hashes two bytes per
 pixel for formats 0 and 2 and four bytes for format 1.  The harness rejects a
-framebuffer whose visible row exceeds its reported pitch.  Genesis Plus GX has
-a one-sample audio callback boundary difference between the two runs; all
-other cores have identical callback sample counts.  These are host-only
-functional checks and remain subject to Rockman hardware validation.
+framebuffer whose visible row exceeds its reported pitch.
+The Genesis Plus GX cases also compare PCM and the exact sample
+count for each replayed frame. The PSG fixture exercises non-silent
+output with the low-pass filter enabled.
 
 ## PPSSPP shared memory
 

@@ -1,0 +1,265 @@
+diff --git a/core/sound/blip_buf.c b/core/sound/blip_buf.c
+index 65e3e72..9b4a3dc 100644
+--- a/core/sound/blip_buf.c
++++ b/core/sound/blip_buf.c
+@@ -84,7 +84,7 @@ struct blip_t
+ #endif
+ };
+ 
+-#define BLIP_BUFFER_STATE_BUFFER_SIZE 16
++#define BLIP_BUFFER_STATE_BUFFER_SIZE (buf_extra + 16)
+ 
+ struct blip_buffer_state_t
+ {
+@@ -713,9 +713,9 @@ void blip_save_buffer_state(const blip_t *buf, blip_buffer_state_t *state)
+ {
+ #ifdef BLIP_MONO
+ 	state->integrator = buf->integrator;
+-	if (buf->buffer && buf->size >= BLIPSTATE_BUFFER_SIZE)
++	if (buf->size >= BLIP_BUFFER_STATE_BUFFER_SIZE)
+ 	{
+-		memcpy(state->buffer, buf->buffer, sizeof(state->buffer));
++		memcpy(state->buffer, SAMPLES(buf), sizeof(state->buffer));
+ 	}
+ #else
+ 	int c;
+@@ -735,9 +735,9 @@ void blip_load_buffer_state(blip_t *buf, const blip_buffer_state_t *state)
+ {
+ #ifdef BLIP_MONO
+ 	state->integrator = buf->integrator;
+-	if (buf->buffer && buf->size >= BLIPSTATE_BUFFER_SIZE)
++	if (buf->size >= BLIP_BUFFER_STATE_BUFFER_SIZE)
+ 	{
+-		memcpy(state->buffer, buf->buffer, sizeof(state->buffer));
++		memcpy(state->buffer, SAMPLES(buf), sizeof(state->buffer));
+ 	}
+ #else
+ 	int c;
+@@ -764,3 +764,40 @@ void blip_delete_buffer_state(blip_buffer_state_t *state)
+ 	memset(state, 0, sizeof(blip_buffer_state_t));
+ 	free(state);
+ }
++
++size_t blip_buffer_context_size(void)
++{
++	return sizeof(blip_buffer_state_t);
++}
++
++int blip_buffer_context_save(const blip_t *buf, void *out)
++{
++	blip_buffer_state_t snapshot;
++	memset(&snapshot, 0, sizeof(snapshot));
++	if (buf)
++	{
++		/* Libretro drains the buffer once per frame. Keep any alignment
++		   remainder and the filter impulse extending into the next frame. */
++		if (blip_samples_avail(buf) > BLIP_BUFFER_STATE_BUFFER_SIZE - buf_extra)
++			return 0;
++		blip_save_buffer_state(buf, &snapshot);
++	}
++	memcpy(out, &snapshot, sizeof(snapshot));
++	return 1;
++}
++
++int blip_buffer_context_load(blip_t *buf, const void *in)
++{
++	blip_buffer_state_t snapshot;
++	memcpy(&snapshot, in, sizeof(snapshot));
++	if (buf)
++	{
++		fixed_t pending = snapshot.offset >> time_bits;
++		if (pending > (fixed_t)(BLIP_BUFFER_STATE_BUFFER_SIZE - buf_extra) ||
++			pending > (fixed_t)buf->size)
++			return 0;
++		blip_clear(buf);
++		blip_load_buffer_state(buf, &snapshot);
++	}
++	return 1;
++}
+diff --git a/core/sound/blip_buf.h b/core/sound/blip_buf.h
+index df20258..db11677 100644
+--- a/core/sound/blip_buf.h
++++ b/core/sound/blip_buf.h
+@@ -10,6 +10,8 @@
+ 
+ /** First parameter of most functions is blip_t*, or const blip_t* if nothing
+ is changed. */
++#include <stddef.h>
++
+ typedef struct blip_t blip_t;
+ typedef struct blip_buffer_state_t blip_buffer_state_t;
+ 
+@@ -86,6 +88,10 @@ void blip_save_buffer_state(const blip_t *buf, blip_buffer_state_t *state);
+ /** Restores buffer state (samples, accumulators, and offset) from a blip_buffer_state structure */
+ void blip_load_buffer_state(blip_t *buf, const blip_buffer_state_t *state);
+ 
++size_t blip_buffer_context_size(void);
++int blip_buffer_context_save(const blip_t *buf, void *out);
++int blip_buffer_context_load(blip_t *buf, const void *in);
++
+ /** Creates new blip_buffer_state. Returns pointer to new buffer,
+ or NULL if insufficient memory. */
+ blip_buffer_state_t* blip_new_buffer_state();
+diff --git a/core/sound/sound.c b/core/sound/sound.c
+index dc09189..fee766d 100644
+--- a/core/sound/sound.c
++++ b/core/sound/sound.c
+@@ -679,3 +679,39 @@ void restore_sound_buffer()
+     }
+   }
+ }
++
++size_t sound_buffer_context_size(void)
++{
++  return 4 * blip_buffer_context_size() + sizeof(fm_last) + sizeof(cdd.audio);
++}
++
++int sound_buffer_context_save(uint8 *state)
++{
++  int i;
++  for (i = 0; i < 4; i++)
++  {
++    if (!blip_buffer_context_save(snd.blips[i], state))
++      return 0;
++    state += blip_buffer_context_size();
++  }
++  memcpy(state, fm_last, sizeof(fm_last));
++  memcpy(state + sizeof(fm_last), cdd.audio, sizeof(cdd.audio));
++  return 1;
++}
++
++int sound_buffer_context_load(const uint8 *state)
++{
++  int i;
++  for (i = 0; i < 4; i++)
++  {
++    if (!blip_buffer_context_load(snd.blips[i], state))
++    {
++      audio_reset();
++      return 0;
++    }
++    state += blip_buffer_context_size();
++  }
++  memcpy(fm_last, state, sizeof(fm_last));
++  memcpy(cdd.audio, state + sizeof(fm_last), sizeof(cdd.audio));
++  return 1;
++}
+diff --git a/core/sound/sound.h b/core/sound/sound.h
+index 416b627..1db4cb4 100644
+--- a/core/sound/sound.h
++++ b/core/sound/sound.h
+@@ -51,5 +51,8 @@ extern void (*fm_write)(unsigned int cycles, unsigned int address, unsigned int
+ extern unsigned int (*fm_read)(unsigned int cycles, unsigned int address);
+ extern void save_sound_buffer();
+ extern void restore_sound_buffer();
++extern size_t sound_buffer_context_size(void);
++extern int sound_buffer_context_save(uint8 *state);
++extern int sound_buffer_context_load(const uint8 *state);
+ 
+ #endif /* _SOUND_H_ */
+diff --git a/core/system.c b/core/system.c
+index a0034af..a91c10f 100644
+--- a/core/system.c
++++ b/core/system.c
+@@ -188,6 +188,31 @@ void audio_set_equalizer(void)
+   eq[0].hg = eq[1].hg = (double)(config.hg) / 100.0;
+ }
+ 
++size_t audio_buffer_context_size(void)
++{
++  return sound_buffer_context_size() + sizeof(llp) + sizeof(rrp);
++}
++
++int audio_buffer_context_save(uint8 *out)
++{
++  if (!sound_buffer_context_save(out))
++    return 0;
++  out += sound_buffer_context_size();
++  memcpy(out, &llp, sizeof(llp));
++  memcpy(out + sizeof(llp), &rrp, sizeof(rrp));
++  return 1;
++}
++
++int audio_buffer_context_load(const uint8 *in)
++{
++  if (!sound_buffer_context_load(in))
++    return 0;
++  in += sound_buffer_context_size();
++  memcpy(&llp, in, sizeof(llp));
++  memcpy(&rrp, in + sizeof(llp), sizeof(rrp));
++  return 1;
++}
++
+ void audio_shutdown(void)
+ {
+   int i;
+diff --git a/core/system.h b/core/system.h
+index 714230a..3c4ca57 100644
+--- a/core/system.h
++++ b/core/system.h
+@@ -114,6 +114,9 @@ extern void audio_reset(void);
+ extern void audio_shutdown(void);
+ extern int audio_update(int16 *buffer);
+ extern void audio_set_equalizer(void);
++extern size_t audio_buffer_context_size(void);
++extern int audio_buffer_context_save(uint8 *out);
++extern int audio_buffer_context_load(const uint8 *in);
+ extern void system_init(void);
+ extern void system_reset(void);
+ extern void system_frame_gen(int do_skip);
+diff --git a/libretro/libretro.c b/libretro/libretro.c
+index 91efcf2..7dfeb90 100644
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -3319,13 +3319,25 @@ bool get_fast_savestates(void)
+    }
+ }
+ 
++/* Optional trailer following the normal core state. Older core builds
++ * ignore the padding, and states from before the trailer still load. */
++static const uint8 audio_state_tag[] = { 'G', 'X', 'A', '1' };
++
+ bool retro_serialize(void *data, size_t size)
+-{ 
++{
++   uint8 *state = (uint8 *)data;
++   size_t used;
+    fast_savestates = get_fast_savestates();
+    if (size != STATE_SIZE)
+       return FALSE;
+ 
+-   state_save(data);
++   used = state_save(state);
++   if (used <= size && size - used >= sizeof(audio_state_tag) + audio_buffer_context_size())
++   {
++      memset(state + used, 0, sizeof(audio_state_tag));
++      if (audio_buffer_context_save(state + used + sizeof(audio_state_tag)))
++         memcpy(state + used, audio_state_tag, sizeof(audio_state_tag));
++   }
+    if (fast_savestates) save_sound_buffer();
+ 
+    return TRUE;
+@@ -3333,14 +3345,21 @@ bool retro_serialize(void *data, size_t size)
+ 
+ bool retro_unserialize(const void *data, size_t size)
+ {
++   const uint8 *state = (const uint8 *)data;
++   size_t used;
++   bool restored = FALSE;
+    fast_savestates = get_fast_savestates();
+    if (size != STATE_SIZE)
+       return FALSE;
+ 
+-   if (!state_load((uint8_t*)data))
++   used = state_load((uint8 *)state);
++   if (!used)
+       return FALSE;
+ 
+-   if (fast_savestates) restore_sound_buffer();
++   if (used <= size && size - used >= sizeof(audio_state_tag) + audio_buffer_context_size() &&
++       !memcmp(state + used, audio_state_tag, sizeof(audio_state_tag)))
++      restored = audio_buffer_context_load(state + used + sizeof(audio_state_tag));
++   if (!restored && fast_savestates) restore_sound_buffer();
+ 
+ #ifdef HAVE_OVERCLOCK
+    update_overclock();

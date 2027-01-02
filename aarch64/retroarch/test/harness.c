@@ -90,6 +90,9 @@ static const void *last_frame;
 static unsigned last_width, last_height, pixel_format;
 static bool invalid_frame_layout;
 static size_t last_pitch, audio_samples;
+static bool require_audio_replay;
+static uint64_t audio_digest;
+static size_t audio_nonzero;
 static unsigned video_frames;
 static bool use_gl, hw_requested, context_reset_done;
 static struct hardware_render hw;
@@ -244,15 +247,23 @@ static void video(const void *data, unsigned width, unsigned height, size_t pitc
 
 static void audio(int16_t left, int16_t right)
 {
-    (void)left;
-    (void)right;
+    if (require_audio_replay) {
+        audio_digest = (audio_digest ^ (uint16_t)left) * FNV1A_PRIME;
+        audio_digest = (audio_digest ^ (uint16_t)right) * FNV1A_PRIME;
+        if (left || right)
+            audio_nonzero++;
+    }
     audio_samples++;
 }
 
 static size_t audio_batch(const int16_t *data, size_t frames)
 {
-    (void)data;
-    audio_samples += frames;
+    if (require_audio_replay) {
+        for (size_t index = 0; index < frames; index++)
+            audio(data[index * 2], data[index * 2 + 1]);
+    } else {
+        audio_samples += frames;
+    }
     return frames;
 }
 
@@ -333,10 +344,14 @@ int main(int argc, char **argv)
     size_t state_size;
     int warmup_frames = 30, result = 0;
     uint64_t first = FNV1A_OFFSET_BASIS, second = first;
-    size_t first_audio, second_audio;
+    size_t first_audio, second_audio, first_nonzero;
+    uint64_t first_pcm;
+    size_t sample_counts[40];
+    bool cadence_matches = true;
 
     setvbuf(stdout, NULL, _IONBF, 0);
     use_gl = getenv("HARNESS_GL") != NULL;
+    require_audio_replay = getenv("HARNESS_REQUIRE_AUDIO") != NULL;
 
     if (argc < 3) {
         fprintf(stderr, "usage: %s CORE CONTENT [KEY=VALUE ...]\n", argv[0]);
@@ -452,20 +467,31 @@ int main(int argc, char **argv)
     if (getenv("HARNESS_TRACE")) fprintf(stderr, "serialize done\n");
 
     audio_samples = 0;
+    audio_nonzero = 0;
+    audio_digest = FNV1A_OFFSET_BASIS;
     for (int i = 0; i < 40; i++) {
+        size_t before = audio_samples;
         retro_run();
+        sample_counts[i] = audio_samples - before;
         first = mix(first, frame_digest());
     }
     if (getenv("HARNESS_TRACE")) fprintf(stderr, "first replay done\n");
     first_audio = audio_samples;
+    first_pcm = audio_digest;
+    first_nonzero = audio_nonzero;
     if (!retro_unserialize(state, state_size)) {
         fprintf(stderr, "retro_unserialize returned false for size %zu\n", state_size);
         result = 10;
         goto cleanup;
     }
     audio_samples = 0;
+    audio_nonzero = 0;
+    audio_digest = FNV1A_OFFSET_BASIS;
     for (int i = 0; i < 40; i++) {
+        size_t before = audio_samples;
         retro_run();
+        if (audio_samples - before != sample_counts[i])
+            cadence_matches = false;
         second = mix(second, frame_digest());
     }
     second_audio = audio_samples;
@@ -481,6 +507,13 @@ int main(int argc, char **argv)
            last_width, last_height, pixel_format);
 
     result = first == second ? 0 : 11;
+    if (require_audio_replay) {
+        bool audio_matches = cadence_matches && first_audio == second_audio && first_pcm == audio_digest;
+        printf("audio_pcm=%016llx/%016llx nonzero=%zu/%zu cadence=%s\n",
+               (unsigned long long)first_pcm, (unsigned long long)audio_digest,
+               first_nonzero, audio_nonzero, cadence_matches ? "yes" : "NO");
+        if (!audio_matches || (getenv("HARNESS_REQUIRE_SIGNAL") && !first_nonzero)) result = 14;
+    }
     if (invalid_frame_layout) {
         fprintf(stderr, "invalid framebuffer layout: %ux%u pitch=%zu fmt=%u\n",
                 last_width, last_height, last_pitch, pixel_format);

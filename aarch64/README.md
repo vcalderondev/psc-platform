@@ -12,6 +12,7 @@ The current bootstrap covers:
 - RetroArch 1.22.2 with the PSC patches, Wayland, EGL/GLES 3.2, KMS and ALSA;
 - libretro FCEUmm, Snes9x, Genesis Plus GX, Gambatte, gpSP, Beetle PCE Fast,
   PCSX-ReARMed, Mupen64Plus-Next, FinalBurn Neo and PPSSPP.
+- Genesis Plus GX saves its audio resampler state across normal libretro save and restore.
 
 The output layout is `bin/`, `lib/lpsx/engines/`, `lib/libretro/` and a
 `lib/runtime/libudev.so.1` needed by RetroArch. The existing AArch64 libraries

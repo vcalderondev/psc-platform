@@ -4,7 +4,8 @@
 # the paired counts to differ by one because of a callback boundary.
 fceumm	0	21958	906160ac44798a6d	256x240	1	31945	31945	exact
 snes9x	0	823407	27a81c693f9d8a6d	256x224	2	21325	21325	exact
-genesis_plus_gx	0	1036288	866381bed8698a6d	256x192	2	29438	29437	boundary_one
+genesis_plus_gx	0	1036288	866381bed8698a6d	256x192	2	29438	29438	exact
+genesis_plus_gx_tone	0	1036288	866381bed8698a6d	256x192	2	29438	29438	exact
 gambatte	0	26882	a13db4e3a488959d	160x144	2	21945	21945	exact
 gpsp	0	425984	b77a9ae5f9c3ca6d	240x160	2	43890	43890	exact
 mednafen_pce_fast	0	80586	a69559bc4179366d	256x243	2	29373	29373	exact
